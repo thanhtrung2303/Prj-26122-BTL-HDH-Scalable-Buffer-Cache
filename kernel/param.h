@@ -14,8 +14,11 @@
 #define USERSTACK   1                 // user stack pages
 
 // Read-ahead configuration.
+#ifndef READ_AHEAD_ENABLED
 #define READ_AHEAD_ENABLED 1
-#define READ_AHEAD_BLOCKS  2
+#endif
+
+#define READ_AHEAD_BLOCKS 2
 
 #define BCACHE_SELFTEST 0
 // Enable with BCACHE_SELFTEST on boots with at least two harts.
