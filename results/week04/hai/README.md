@@ -1,32 +1,41 @@
 # Week 04 – Hai: Read-ahead Testing Evidence
 
-## Scope
+## 1. Scope
 
-This contribution covers D03 cleanup, D04 sequential read, D07 file size and
-EOF behavior, D08 direct/indirect block boundary testing, and R08 read-ahead
-configuration comparison. No Week 03 files are changed by this evidence update.
+This evidence covers:
+- D03: concurrent shared-file and separate-file reads.
+- D04: sequential read and EOF.
+- D07: file-size boundary and EOF behavior.
+- D08: direct/indirect block boundary.
+- R08: paired read-ahead OFF/ON comparison.
 
-## Test provenance and configuration
+## 2. Test provenance
 
-Both C0 and C1 were tested against the same source revision:
+The complete D03/D04/D07/D08 and R08 test suite was executed on:
 
-| Item | Recorded value |
+| Item | Value |
 |---|---|
-| Tested source SHA (C0 and C1) | `dbfe4983133577e9106b507ab55625eede1bf702` |
-| PR branch | `hai/NguyenXuanHai202233383-docs` |
+| Tested source SHA | `4364d308b665ea48ff07146033075302f5bbad4c` |
+| Commit | `4364d30 test: complete week 4 read-ahead evidence` |
 | CPU count | `CPUS=3` |
 | `READ_AHEAD_BLOCKS` | `2` |
-| `BCACHE_SELFTEST` | `0` — disabled |
-| `BCACHE_K01` | `0` — disabled |
+| `BCACHE_SELFTEST` | `0` |
+| `BCACHE_K01` | `0` |
+| QEMU | `10.2.2` |
 
-The previously supplied SHA
-`bde8afc85922f103066e27c830fb75f0643d63cc` is the historical PR base/source
-reference, not the source SHA used for this fresh paired test.
+The requested historical SHA `bde8afc85922f103066e27c830fb75f0643d63cc`
+was inspected separately. It contains `user/d03test.c` and `cache_stat`,
+but does not contain `user/d04test.c`, `user/d07test.c`, or
+`user/d08test.c`. Therefore, the complete test suite cannot be attributed
+to that historical SHA. The full test suite was run on `4364d30`, which
+contains all four test programs.
 
-C0 and C1 use the same source SHA, CPU count, and configuration except for
-`READ_AHEAD_ENABLED`:
+## 3. Paired configuration
 
-| Configuration | C0 | C1 |
+C0 and C1 were run on the same source SHA with the same settings.
+Only `READ_AHEAD_ENABLED` differs.
+
+| Setting | C0 | C1 |
 |---|---:|---:|
 | `READ_AHEAD_ENABLED` | `0` | `1` |
 | `READ_AHEAD_BLOCKS` | `2` | `2` |
@@ -34,52 +43,50 @@ C0 and C1 use the same source SHA, CPU count, and configuration except for
 | `BCACHE_K01` | `0` | `0` |
 | `CPUS` | `3` | `3` |
 
-Raw QEMU terminal captures:
-- `r08-c0.log` — read-ahead disabled.
-- `r08-c1.log` — read-ahead enabled.
+Raw terminal captures:
+- `r08-c0.log`: C0, read-ahead disabled.
+- `r08-c1.log`: C1, read-ahead enabled.
 
-Both logs include the tested source SHA, configuration metadata, test output,
+Both logs record the source SHA, configuration, QEMU version, test output,
 and cache statistics.
 
-## D03 – Cleanup
+## 4. D03 – Concurrent reads
 
-Fresh QEMU results:
+C0 and C1:
 - Shared-file test: PASS.
 - Separate-file test: PASS.
-- Three children and 20 rounds: PASS.
-- Temporary test files were cleaned up by the test.
+- Three children, 20 rounds: PASS.
 
-## D04 – Sequential Read
+## 5. D04 – Sequential read
 
-Fresh QEMU result:
-- Read 16 sequential blocks.
-- Verify returned data and EOF.
+C0 and C1:
+- 16 sequential blocks read.
+- Data and EOF verified.
 - Result: PASS.
 
-## D07 – File Size and EOF
+## 6. D07 – File size and EOF
 
-Fresh QEMU results for file sizes 0, 1023, 1024 and 1025 bytes:
-- Data checks: PASS.
-- EOF checks: PASS.
+C0 and C1:
+- File sizes 0, 1023, 1024, and 1025 bytes tested.
+- Data and EOF checks: PASS.
 
-## D08 – Direct and Indirect Blocks
+## 7. D08 – Direct and indirect blocks
 
-Fresh QEMU results:
+C0 and C1:
 - Direct blocks: PASS.
 - First indirect block: PASS.
-- 16 blocks across the direct/indirect boundary: PASS.
-- EOF and unchanged file size: PASS.
+- 16 blocks and indirect boundary: PASS.
+- EOF and file size: PASS.
 
-## R08 – Paired Read-ahead Comparison
+## 8. R08 – Read-ahead comparison
 
-Workload used for both configurations:
+For each configuration, statistics were reset before running:
+`d04test`, `d07test`, and `d08test`.
 
-`cache_stat reset; d04test; d07test; d08test; cache_stat`
-
-| Metric | C0: disabled | C1: enabled |
+| Metric | C0: OFF | C1: ON |
 |---|---:|---:|
-| Demand lookups | 3089 | 3153 |
-| Demand lookup hits | 3032 | 3096 |
+| Demand lookups | 3089 | 3089 |
+| Demand lookup hits | 3032 | 3032 |
 | Demand lookup misses | 57 | 57 |
 | Demand disk reads | 57 | 57 |
 | Read-ahead lookups | 0 | 70 |
@@ -87,30 +94,28 @@ Workload used for both configurations:
 | Read-ahead lookup misses | 0 | 0 |
 | Read-ahead skips | 0 | 0 |
 | Read-ahead disk reads | 0 | 0 |
-| Total lookups | 3089 | 3223 |
+| Total lookups | 3089 | 3159 |
 | Total disk reads | 57 | 57 |
 | Demand hit ratio | 98% | 98% |
 | Read-ahead hit ratio | N/A | 100% |
 
-Interpretation:
+C1 recorded 70 read-ahead lookups, all reported as hits. Both configurations
+recorded 57 total disk reads. This workload does not demonstrate reduced
+disk I/O or a performance improvement; no performance gain is claimed.
 
-C1 recorded 70 read-ahead lookups, all reported as cache hits. However,
-both configurations recorded 57 total disk reads. This workload therefore
-does not demonstrate reduced disk I/O or a performance improvement.
-No performance gain is claimed from these results.
+The C1 raw terminal log contains an initial mistyped `cache_stat` command.
+The statistics reported in this README are from the subsequent successful
+`cache_stat reset` and test sequence.
 
-## CI scope
+## 9. Final configuration
 
-GitHub Actions checks formatting, builds the kernel and filesystem image,
-and runs the repository's `usertests` and `crash` suites on Linux. macOS runs
-the build. These CI jobs do not execute the interactive D03/D04/D07/D08
-programs or the R08 comparison; those require the QEMU evidence above.
+The evidence worktree was tested with:
+- `READ_AHEAD_ENABLED=0` for C0.
+- `READ_AHEAD_ENABLED=1` for C1.
+- `READ_AHEAD_BLOCKS=2`.
+- `BCACHE_SELFTEST=0`.
+- `BCACHE_K01=0`.
+- `CPUS=3`.
 
-## Final configuration
-
-The tracked configuration is restored to:
-
-- `READ_AHEAD_ENABLED 1`
-- `READ_AHEAD_BLOCKS 2`
-- `BCACHE_SELFTEST 0`
-- `BCACHE_K01 0`
+The original documentation branch configuration is not changed by the
+separate test worktree.
