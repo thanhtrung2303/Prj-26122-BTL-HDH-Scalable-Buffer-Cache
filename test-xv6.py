@@ -205,7 +205,7 @@ def test_retest():
     ]
     for command, success, progress in tests:
         print("Run", command)
-        q.cmd(command + "\\n")
+        q.cmd(command + "\n")
         q.monitor(success, progress=progress, timeout=120)
     q.read()
     with open("retest-linux.log", "w") as f:
