@@ -1,22 +1,49 @@
 # Nguyen Xuan Hai — Week 6
 
-Thư mục lưu kết quả retest và minh chứng Week 6 của Nguyen Xuan Hai.
+Thư mục theo dõi việc xử lý yêu cầu retest và lưu minh chứng Week 6 của Nguyen Xuan Hai.
 
-## Mục tiêu
+## 1. Yêu cầu review cần xử lý
 
-- Retest D03, D04, D07 và D08 theo yêu cầu review.
-- Đối chiếu R08 giữa C0 (read-ahead OFF) và C1 (read-ahead ON).
-- Giữ nguyên cấu hình giữa C0/C1; chỉ thay đổi `READ_AHEAD_ENABLED`.
-- Lưu raw log, metadata môi trường và ảnh chụp màn hình PASS.
+Review PR #21 ngày 2026-11-25 yêu cầu:
+- Retest D03/D04/D07/D08 và R08 C0/C1 trên integration SHA `bde8afc85922f103066e27c830fb75f0643d63cc`, hoặc xác nhận lại SHA với nhóm.
+- Giữ C0/C1 cùng source SHA, cùng workload và cùng cấu hình; chỉ đổi `READ_AHEAD_ENABLED`.
+- Bổ sung ảnh/screenshot PASS cho D03, D04, D07, D08 và R08 C0/C1.
 
-## Trạng thái hiện tại
+## 2. Đối chiếu source SHA
 
-- D03/D04/D07/D08 và R08 đã có kết quả PASS trong bộ log Week 4, chạy trên source SHA `4364d308b665ea48ff07146033075302f5bbad4c`.
-- Các kết quả đó **không được ghi nhận là đã chạy trên SHA mục tiêu** `bde8afc85922f103066e27c830fb75f0643d63cc`.
-- Tại SHA `bde8afc`, D04/D07/D08 chưa có trong repository. Cần thống nhất với reviewer về SHA kiểm thử hoặc cách bổ sung test trước khi kết luận hoàn thành retest chính xác.
-- Chưa thêm raw log hoặc ảnh mới vào thư mục Week 6. Chỉ bổ sung sau khi thực sự chạy và lưu được minh chứng.
+Đã kiểm tra trực tiếp nội dung Git:
 
-## Metadata cần ghi cho mỗi lần chạy
+| SHA | Nội dung đã xác minh |
+|---|---|
+| `bde8afc85922f103066e27c830fb75f0643d63cc` | Có `user/d03test.c` và `cache_stat`; không có `user/d04test.c`, `user/d07test.c`, `user/d08test.c`. |
+| `4364d308b665ea48ff07146033075302f5bbad4c` | Có đủ D03/D04/D07/D08; README và raw logs Week 4 hiện tại ghi nhận bộ test/R08 đã chạy trên SHA này. |
+
+Lưu ý quan trọng:
+- `4364d30` và `bde8afc` **không nằm trên cùng một chuỗi commit tuyến tính**. Git compare báo `diverged`, merge base `5676cf4bb4b67523aff2e7d0ad3cb9f000166444`; do đó không được xem hai SHA là tương đương.
+- Review ngày 2026-11-25 nhắc đến log cũ có SHA `dbfe498...`. Bộ README/log Week 4 được cập nhật sau đó hiện ghi SHA `4364d308...`. Hai mốc này phải được phân biệt; không sửa nội dung log cũ để đổi provenance.
+- Không thể tuyên bố D04/D07/D08 đã chạy trên chính `bde8afc`, vì các chương trình test đó không tồn tại trong tree của SHA này.
+
+## 3. Quyết định cần reviewer/nhóm xác nhận
+
+Có hai cách hợp lệ, cần thống nhất trước khi chạy lại:
+1. Chọn một integration SHA mới có đủ D03/D04/D07/D08 và xác nhận SHA đó là target chính thức; sau đó chạy C0/C1 trên cùng SHA.
+2. Giữ `bde8afc` làm base, bổ sung D04/D07/D08 và các thay đổi cần thiết vào một commit descendant, rồi chạy test trên SHA descendant mới. Kết quả khi đó phải được ghi bằng SHA descendant, **không** được ghi là `bde8afc`.
+
+Không thể vừa chạy D04/D07/D08 (chưa tồn tại ở `bde8afc`) vừa tuyên bố tested SHA chính xác là `bde8afc`.
+
+## 4. Trạng thái Week 6
+
+- [x] Kiểm tra nội dung tree của SHA `bde8afc`.
+- [x] Kiểm tra tree có đủ bốn chương trình test tại SHA `4364d30`.
+- [x] Xác minh README/raw logs Week 4 hiện tại ghi provenance `4364d30`.
+- [ ] Nhận xác nhận target SHA từ reviewer/nhóm.
+- [ ] Chạy D03/D04/D07/D08 trên target SHA đã thống nhất.
+- [ ] Chạy R08 C0 và C1 trên cùng SHA, cùng workload/config (chỉ khác `READ_AHEAD_ENABLED`).
+- [ ] Lưu raw logs C0/C1 và từng test.
+- [ ] Lưu screenshot PASS D03/D04/D07/D08 và R08 C0/C1.
+- [ ] Cập nhật bảng kết quả, metadata và kết luận sau khi có log thật.
+
+## 5. Metadata cho lần retest
 
 - Tested source SHA:
 - Branch:
@@ -30,15 +57,4 @@ Thư mục lưu kết quả retest và minh chứng Week 6 của Nguyen Xuan Hai
 - Test commands:
 - Result:
 
-## Minh chứng cần bổ sung
-
-- [ ] C0 raw log và ảnh PASS.
-- [ ] C1 raw log và ảnh PASS.
-- [ ] D03 PASS.
-- [ ] D04 PASS.
-- [ ] D07 PASS.
-- [ ] D08 PASS.
-- [ ] R08 statistics for C0/C1.
-- [ ] README cập nhật SHA và cấu hình thực tế.
- 
-**Nguyên tắc:** Không ghi PASS, số liệu hoặc provenance nếu chưa có log/ảnh xác minh tương ứng.
+**Trạng thái hiện tại: BLOCKED — chờ xác nhận target SHA.** Chưa có retest Week 6 mới, chưa có raw logs/screenshot Week 6; vì vậy không đánh dấu các bài test là PASS trong Week 6. Kết quả Week 4 chỉ là bằng chứng lịch sử, không thay thế retest theo yêu cầu review.
