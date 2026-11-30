@@ -194,6 +194,29 @@ def test_crash():
     test_forphan()
     test_dorphan()
 
+def test_retest():
+    print("Test D03/D04/D07/D08 on Linux")
+    q = QEMU(True)
+    tests = [
+        ("d03test", '^D03 PASS: all tests', '^D03 PASS'),
+        ("d04test", '^D04 PASS:', '^D04 PASS'),
+        ("d07test", '^D07 PASS: EOF verified', '^D07 PASS'),
+        ("d08test", '^D08 PASS: 16 blocks', '^D08 PASS'),
+    ]
+    for command, success, progress in tests:
+        print("Run", command)
+        q.cmd(command + "\\n")
+        q.monitor(success, progress=progress, timeout=120)
+    q.read()
+    with open("retest-linux.log", "w") as f:
+        f.write(q.output)
+    q.stop()
+    print("D03 PASS")
+    print("D04 PASS")
+    print("D07 PASS")
+    print("D08 PASS")
+    print("Linux retest log saved: retest-linux.log")
+
 def test_usertests(test=""):
     timeout = 600
     opt = ""
