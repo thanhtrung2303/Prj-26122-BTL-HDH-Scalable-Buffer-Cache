@@ -36,11 +36,12 @@ Không thể vừa chạy D04/D07/D08 (chưa tồn tại ở `bde8afc`) vừa tu
 - [x] Kiểm tra nội dung tree của SHA `bde8afc`.
 - [x] Kiểm tra tree có đủ bốn chương trình test tại SHA `4364d30`.
 - [x] Xác minh README/raw logs Week 4 hiện tại ghi provenance `4364d30`.
+- [x] Có một ảnh chụp terminal `Screenshot_20261129_144644.png`; ảnh hiển thị test output và `SOURCE_SHA=4364d30...`, không phải retest trên target `bde8afc`.
 - [ ] Nhận xác nhận target SHA từ reviewer/nhóm.
 - [ ] Chạy D03/D04/D07/D08 trên target SHA đã thống nhất.
 - [ ] Chạy R08 C0 và C1 trên cùng SHA, cùng workload/config (chỉ khác `READ_AHEAD_ENABLED`).
-- [ ] Lưu raw logs C0/C1 và từng test.
-- [ ] Lưu screenshot PASS D03/D04/D07/D08 và R08 C0/C1.
+- [ ] Lưu raw logs C0/C1 và từng test của lần retest.
+- [ ] Lưu screenshot PASS cho target SHA đã thống nhất.
 - [ ] Cập nhật bảng kết quả, metadata và kết luận sau khi có log thật.
 
 ## 5. Metadata cho lần retest
@@ -57,4 +58,4 @@ Không thể vừa chạy D04/D07/D08 (chưa tồn tại ở `bde8afc`) vừa tu
 - Test commands:
 - Result:
 
-**Trạng thái hiện tại: BLOCKED — chờ xác nhận target SHA.** Chưa có retest Week 6 mới, chưa có raw logs/screenshot Week 6; vì vậy không đánh dấu các bài test là PASS trong Week 6. Kết quả Week 4 chỉ là bằng chứng lịch sử, không thay thế retest theo yêu cầu review.
+**Trạng thái hiện tại: BLOCKED — chờ xác nhận target SHA.** Ảnh hiện có là bằng chứng của lần chạy trên `4364d30`, không phải bằng chứng retest Week 6 trên SHA mục tiêu. Chưa có raw logs hoặc screenshot retest mới trên target SHA; vì vậy không đánh dấu các bài test là PASS trong Week 6. Kết quả Week 4 chỉ là bằng chứng lịch sử, không thay thế retest theo yêu cầu review.
