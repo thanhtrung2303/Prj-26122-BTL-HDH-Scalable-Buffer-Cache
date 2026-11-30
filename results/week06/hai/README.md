@@ -5,7 +5,7 @@
 - Requested integration baseline SHA: `bde8afc85922f103066e27c830fb75f0643d63cc`.
 - This branch was created directly from that exact commit.
 - The baseline contains `user/d03test.c` and `user/_cache_stat`, but not D04/D07/D08.
-- This branch adds only the missing user-space test programs (`user/d04test.c`, `user/d07test.c`, `user/d08test.c`) and their Makefile entries. No kernel source or read-ahead implementation is changed.
+- Current test-branch HEAD after preparing this harness: `221bc05b0e2ecd203f832e6a4dfe912bb3f5e66b` (update this value after any further commit).\n\nThis branch adds only the missing user-space test programs (`user/d04test.c`, `user/d07test.c`, `user/d08test.c`) and their Makefile entries. No kernel source or read-ahead implementation is changed.
 - Therefore the actual executable retest source is the tip of this branch, a test-only descendant of the requested baseline. Do not label the run as being on the unmodified baseline SHA.
 
 ## Fixed test configuration
@@ -29,7 +29,7 @@
 
 ## Fresh evidence status
 
-<badge> NOT RUN </badge>
+**Status: NOT RUN — fresh QEMU retest still required.**
 
 The following raw logs and screenshots must be produced by running QEMU on the user's Fedora environment. No PASS result is claimed in this folder yet.
 
