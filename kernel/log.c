@@ -6,6 +6,9 @@
 #include "sleeplock.h"
 #include "fs.h"
 #include "buf.h"
+#ifdef LOG_CRASH_TEST
+#include "proc.h"
+#endif
 
 // Simple logging that allows concurrent FS system calls.
 //
@@ -203,8 +206,16 @@ static void
 commit()
 {
   if (log.lh.n > 0) {
-    write_log();      // Write modified blocks from cache to log
-    write_head();     // Write header to disk -- the real commit
+    write_log();  // Write modified blocks from cache to log
+    write_head(); // Write header to disk -- the real commit
+#ifdef LOG_CRASH_TEST
+    // Pause the test kernel after echo commits the payload, before installing it.
+    if (strncmp(myproc()->name, "echo", sizeof(myproc()->name)) == 0) {
+      printk("log crash test: header committed\n");
+      for (;;)
+        asm volatile("wfi");
+    }
+#endif
     install_trans(0); // Now install writes to home locations
     log.lh.n = 0;
     write_head(); // Erase the transaction from the log

@@ -3,12 +3,22 @@ on: [push, pull_request]
 jobs:
   linux:
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-linux-gnu qemu-system-riscv clang-format bc
       - run: make fmt && git diff --exit-code
       - run: make kernel/kernel fs.img
       - run: ./test-xv6.py usertests
+      - name: Run D03/D04/D07/D08 retests on Linux
+        run: ./test-xv6.py retest
+      - name: Upload Linux retest log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-d03-d04-d07-d08-retest
+          path: retest-linux.log
+          if-no-files-found: warn
       - run: ./test-xv6.py crash
 
   macos:
