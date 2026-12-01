@@ -20,11 +20,11 @@ args = parser.parse_args()
 
 class QEMU(object):
 
-    def __init__(self, reset=False):
+    def __init__(self, reset=False, target="qemu"):
         if reset:
             self.build_xv6()
             self.reset_fs()
-        q = ["make", "qemu"]
+        q = ["make", target]
         self.proc = subprocess.Popen(q, stdin=subprocess.PIPE,
                                       stdout=subprocess.PIPE,
                                       stderr=subprocess.STDOUT)
@@ -129,22 +129,21 @@ class QEMU(object):
                 return
 
 def crash_log():
-    q = QEMU(True)
-    q.cmd("logstress f0 f1 f2 f3 f4 f5\n")
-    time.sleep(2)
+    q = QEMU(reset=True, target="qemu-log-crash-test")
+    q.monitor(r'^\$ ', timeout=30)
+    q.cmd("echo recovered-log-data > recovery-test\n")
+    q.monitor('^log crash test: header committed$', timeout=30)
     q.crash()
-    q.stop()
+    q.proc.wait(timeout=10)
 
 def recover_log():
     q = QEMU()
-    time.sleep(2)
-    q.read()
-    ok = q.match('^recovering', exit=False)
-    if ok:
-        q.cmd("ls\n")
-        q.monitor('f5', timeout=30)
+    q.monitor('^recovering tail ', timeout=30)
+    q.monitor(r'^\$ ', timeout=30)
+    q.cmd("cat recovery-test\n")
+    # The crash interrupts echo before its separate newline write.
+    q.monitor(r'^recovered-log-data\$ ', timeout=30)
     q.stop()
-    return ok
 
 def forphan():
     q = QEMU(True)
@@ -167,16 +166,10 @@ def recover_orphan():
 
 def test_log():
     print("Test recovery of log")
-    for i in range(20):
-        crash_log()
-        ok = recover_log()
-        if ok:
-            print("OK")
-            return
-        print("log attempt ", i+1)
-    print("FAIL")
-    sys.exit(1)
-    
+    crash_log()
+    recover_log()
+    print("OK")
+
 def test_forphan():
     print("Test recovery of an orphaned file")
     forphan()

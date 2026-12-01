@@ -99,6 +99,14 @@ $K/kernel: $(OBJS) $K/kernel.ld
 	$(OBJDUMP) -S $K/kernel > $K/kernel.asm
 	$(OBJDUMP) -t $K/kernel | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $K/kernel.sym
 
+# Build a separate kernel for the deterministic journal recovery test.
+$K/log-crash-test.o: $K/log.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) -DLOG_CRASH_TEST -c -o $@ $<
+
+LOG_CRASH_TEST_OBJS = $(filter-out $K/log.o,$(OBJS)) $K/log-crash-test.o
+$K/kernel-log-crash-test: $(LOG_CRASH_TEST_OBJS) $K/kernel.ld
+	$(LD) $(LDFLAGS) -T $K/kernel.ld -o $@ $(LOG_CRASH_TEST_OBJS)
+
 $K/%.o: $K/%.S
 	$(CC) -march=rv64gc -g $(DETFLAGS) -c -o $@ $<
 
@@ -171,7 +179,7 @@ fs.img: mkfs/mkfs README $(UPROGS)
 clean: 
 	rm -f *.tex *.dvi *.idx *.aux *.log *.ind *.ilg \
 	*/*.o */*.d */*.asm */*.sym \
-	$K/kernel fs.img \
+	$K/kernel $K/kernel-log-crash-test fs.img \
 	mkfs/mkfs .gdbinit \
         $U/usys.S \
 	$(UPROGS)
@@ -186,12 +194,18 @@ ifndef CPUS
 CPUS := 3
 endif
 
-QEMUOPTS = -machine virt -bios none -kernel $K/kernel -m 128M -smp $(CPUS) -nographic
+QEMU_KERNEL = $K/kernel
+QEMUOPTS = -machine virt -bios none -kernel $(QEMU_KERNEL) -m 128M -smp $(CPUS) -nographic
 QEMUOPTS += -global virtio-mmio.force-legacy=false
 QEMUOPTS += -drive file=fs.img,if=none,format=raw,id=x0
 QEMUOPTS += -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
 
 qemu: check-qemu-version $K/kernel fs.img
+	$(QEMU) $(QEMUOPTS)
+
+.PHONY: qemu-log-crash-test
+qemu-log-crash-test: QEMU_KERNEL = $K/kernel-log-crash-test
+qemu-log-crash-test: check-qemu-version $K/kernel-log-crash-test fs.img
 	$(QEMU) $(QEMUOPTS)
 
 .gdbinit: .gdbinit.tmpl-riscv
