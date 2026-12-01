@@ -206,8 +206,8 @@ static void
 commit()
 {
   if (log.lh.n > 0) {
-    write_log();      // Write modified blocks from cache to log
-    write_head();     // Write header to disk -- the real commit
+    write_log();  // Write modified blocks from cache to log
+    write_head(); // Write header to disk -- the real commit
 #ifdef LOG_CRASH_TEST
     // Pause the test kernel after echo commits the payload, before installing it.
     if (strncmp(myproc()->name, "echo", sizeof(myproc()->name)) == 0) {
