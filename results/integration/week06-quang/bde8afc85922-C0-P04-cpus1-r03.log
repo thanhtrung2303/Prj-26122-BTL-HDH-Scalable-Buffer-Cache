@@ -1,0 +1,38 @@
+
+[host 2026-11-29T16:51:41+00:00] qemu-system-riscv64 -machine virt -bios none -kernel /tmp/xv6-w6-6u_t0tm2/C0-P04/kernel/kernel -m 128M -smp 1 -display none -serial stdio -monitor none -global virtio-mmio.force-legacy=false -drive file=/tmp/xv6-w6-6u_t0tm2/shared.img,if=none,format=raw,id=x0,snapshot=on -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+[host 2026-11-29T16:51:41+00:00] source=bde8afc85922f103066e27c830fb75f0643d63cc config=C0 test=P04 cpus=1 repeat=3
+
+[host 2026-11-29T16:51:41+00:00] checkout=clean before patches; c0.patch=True; p04-locks.patch=True; read_ahead=off; selftest=off; K01=off
+
+[host 2026-11-29T16:51:41+00:00] readers=4 blocks/file=16 block_bytes=1024 passes=64 bytes/sample=4194304; guest command: w6bench P04
+
+xv6 kernel is booting
+
+init: starting sh
+$ 
+[host 2026-11-29T16:51:42+00:00] phase=cold
+w6bench P04
+W6 READY
+go
+W6 END
+W6 LOCK global acquires=0 failed=0
+W6 LOCK bucket acquires=74442 failed=0
+W6 LOCK eviction acquires=4275 failed=0
+W6 LOCK lru_clock acquires=7267 failed=0
+W6 PASS bytes=4194304
+$ 
+[host 2026-11-29T16:51:44+00:00] PASS elapsed_ns=2587565078 bytes=4194304
+
+[host 2026-11-29T16:51:44+00:00] phase=warm
+w6bench P04
+W6 READY
+go
+W6 END
+W6 LOCK global acquires=0 failed=0
+W6 LOCK bucket acquires=60834 failed=0
+W6 LOCK eviction acquires=3303 failed=0
+W6 LOCK lru_clock acquires=7233 failed=0
+W6 PASS bytes=4194304
+$ 
+[host 2026-11-29T16:51:46+00:00] PASS elapsed_ns=1901968625 bytes=4194304

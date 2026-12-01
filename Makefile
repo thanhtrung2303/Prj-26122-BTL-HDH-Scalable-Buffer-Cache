@@ -79,6 +79,9 @@ CFLAGS += -fno-builtin-free
 CFLAGS += -fno-builtin-memcpy -Wno-main
 CFLAGS += -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf
 CFLAGS += -I.
+# Read-ahead configuration: RA=0 (C0), RA=1 (C1)
+RA ?= 1
+CFLAGS += -DREAD_AHEAD_ENABLED=$(RA)
 CFLAGS += $(shell $(CC) -fno-stack-protector -E -x c /dev/null >/dev/null 2>&1 && echo -fno-stack-protector)
 
 # Disable PIE when possible (for Ubuntu 16.10 toolchain)
@@ -158,6 +161,7 @@ UPROGS=\
 	$U/_d07test \
 	$U/_d08test \
 	$U/_cache_stat \
+	$U/_p02bench\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
@@ -210,3 +214,12 @@ check-qemu-version:
 .PHONY: fmt
 fmt:
 	clang-format -i $(wildcard kernel/*.[ch] user/*.[ch] mkfs/*.c)
+
+.PHONY: check-ra
+
+check-ra:
+	@if [ "$(RA)" != "0" ] && [ "$(RA)" != "1" ]; then \
+		echo "ERROR: RA must be 0 or 1"; \
+		exit 1; \
+	fi
+	@echo "Building with READ_AHEAD_ENABLED=$(RA)"

@@ -1,0 +1,170 @@
+diff --git a/kernel/spinlock.c b/kernel/spinlock.c
+index 9a6aab1..a8715ce 100644
+--- a/kernel/spinlock.c
++++ b/kernel/spinlock.c
+@@ -8,10 +8,44 @@
+ #include "proc.h"
+ #include "defs.h"
+ 
++#include "w6locks.h"
++
++// One cache line per hart. Only that hart writes its counters, with IRQs off.
++static struct {
++  struct w6counts group[W6_NGROUP];
++} __attribute__((aligned(64))) w6hart[NCPU];
++
++static uint
++w6group(char *name)
++{
++  static const char *const names[] = {
++    "bcache", "bcache.bucket", "bcache.eviction", "bcache.clock",
++  };
++  for (uint i = 0; i < W6_NGROUP; i++)
++    if (strncmp(name, names[i], strlen(names[i]) + 1) == 0)
++      return i;
++  return W6_NGROUP;
++}
++
++// Called before releasing the readers and after reaping them. No cache locks.
++void
++w6snapshot(struct w6counts *sum)
++{
++  memset(sum, 0, W6_NGROUP * sizeof(*sum));
++  for (int h = 0; h < NCPU; h++) {
++    for (int i = 0; i < W6_NGROUP; i++) {
++      struct w6counts *p = &w6hart[h].group[i];
++      sum[i].acquires += __atomic_load_n(&p->acquires, __ATOMIC_RELAXED);
++      sum[i].failed += __atomic_load_n(&p->failed, __ATOMIC_RELAXED);
++    }
++  }
++}
++
+ void
+ initlock(struct spinlock *lk, char *name)
+ {
+   lk->name = name;
++  lk->w6group = w6group(name);
+   lk->locked = 0;
+   lk->cpu = 0;
+ }
+@@ -34,8 +68,17 @@ acquire(struct spinlock *lk)
+   // the C compiler and the processor to not move loads or stores
+   // past this point, to ensure that the critical section's memory
+   // references happen strictly after the lock is acquired.
+-  while (__atomic_exchange_n(&lk->locked, 1, __ATOMIC_ACQUIRE) != 0)
+-    ;
++  if (lk->w6group < W6_NGROUP) {
++    uint64 failed = 0;
++    while (__atomic_exchange_n(&lk->locked, 1, __ATOMIC_ACQUIRE) != 0)
++      failed++;
++    struct w6counts *p = &w6hart[cpuid()].group[lk->w6group];
++    __atomic_fetch_add(&p->acquires, 1, __ATOMIC_RELAXED);
++    __atomic_fetch_add(&p->failed, failed, __ATOMIC_RELAXED);
++  } else {
++    while (__atomic_exchange_n(&lk->locked, 1, __ATOMIC_ACQUIRE) != 0)
++      ;
++  }
+ 
+   // Record info about lock acquisition for holding() and debugging.
+   lk->cpu = mycpu();
+diff --git a/kernel/spinlock.h b/kernel/spinlock.h
+index 9c93b42..3d8ee8c 100644
+--- a/kernel/spinlock.h
++++ b/kernel/spinlock.h
+@@ -2,6 +2,8 @@
+ struct spinlock {
+   uint locked; // Is the lock held?
+ 
++  uint w6group; // initialized once, W6_NGROUP means unmeasured
++
+   // For debugging:
+   char *name;      // Name of lock.
+   struct cpu *cpu; // The cpu holding the lock.
+diff --git a/kernel/syscall.c b/kernel/syscall.c
+index 1800f20..d71b73f 100644
+--- a/kernel/syscall.c
++++ b/kernel/syscall.c
+@@ -81,6 +81,7 @@ argstr(int n, char *buf, int max)
+ }
+ 
+ // Prototypes for the functions that handle system calls.
++extern uint64 sys_w6locks(void);
+ extern uint64 sys_fork(void);
+ extern uint64 sys_exit(void);
+ extern uint64 sys_wait(void);
+@@ -108,6 +109,7 @@ extern uint64 sys_sync(void);
+ // to the function that handles the system call.
+ static uint64 (*syscalls[])(void) = {
+   // clang-format off
++  [SYS_w6locks] = sys_w6locks,
+   [SYS_fork]    = sys_fork,
+   [SYS_exit]    = sys_exit,
+   [SYS_wait]    = sys_wait,
+diff --git a/kernel/syscall.h b/kernel/syscall.h
+index 5a4a39f..5bb4086 100644
+--- a/kernel/syscall.h
++++ b/kernel/syscall.h
+@@ -1 +1,2 @@
++#define SYS_w6locks   25  // temporary P04 measurement build
+ // System call numbers
+diff --git a/kernel/sysproc.c b/kernel/sysproc.c
+index cd25557..c8cba10 100644
+--- a/kernel/sysproc.c
++++ b/kernel/sysproc.c
+@@ -3,6 +3,7 @@
+ #include "defs.h"
+ #include "param.h"
+ #include "memlayout.h"
++#include "w6locks.h"
+ #include "spinlock.h"
+ #include "proc.h"
+ #include "vm.h"
+@@ -16,6 +17,18 @@ sys_exit(void)
+   return 0; // not reached
+ }
+ 
++uint64
++sys_w6locks(void)
++{
++  uint64 addr;
++  struct w6counts sum[W6_NGROUP];
++  struct proc *p = myproc();
++
++  argaddr(0, &addr);
++  w6snapshot(sum);
++  return copyout(p->pagetable, p->sz, addr, (char *)sum, sizeof(sum));
++}
++
+ uint64
+ sys_getpid(void)
+ {
+diff --git a/kernel/w6locks.h b/kernel/w6locks.h
+new file mode 100644
+index 0000000..39fb289
+--- /dev/null
++++ b/kernel/w6locks.h
+@@ -0,0 +1,13 @@
++#ifndef XV6_W6LOCKS_H
++#define XV6_W6LOCKS_H
++
++enum w6group { W6_GLOBAL, W6_BUCKET, W6_EVICTION, W6_CLOCK, W6_NGROUP };
++
++struct w6counts {
++  uint64 acquires;
++  uint64 failed;
++};
++
++void w6snapshot(struct w6counts *);
++
++#endif
+diff --git a/user/usys.pl b/user/usys.pl
+--- a/user/usys.pl
++++ b/user/usys.pl
+@@ -21,6 +21,7 @@ sub entry {
+     print " ret\n";
+ }
+ 	
++entry("w6locks");
+ entry("fork");
+ entry("exit");
+ entry("wait");

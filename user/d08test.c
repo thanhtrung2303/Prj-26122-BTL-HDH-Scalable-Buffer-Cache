@@ -27,6 +27,7 @@ main(void)
   if (fd < 0)
     exit(1);
 
+  // Ghi 16 block, bao gồm cả vùng indirect.
   for (i = 0; i < TEST_BLOCKS; i++) {
     for (j = 0; j < BSIZE; j++)
       buf[j] = pattern(i, j);
@@ -54,6 +55,7 @@ main(void)
     exit(1);
   }
 
+  // Đọc tuần tự từng block qua ranh giới direct/indirect.
   for (i = 0; i < TEST_BLOCKS; i++) {
     n = read(fd, buf, BSIZE);
     if (n != BSIZE) {
