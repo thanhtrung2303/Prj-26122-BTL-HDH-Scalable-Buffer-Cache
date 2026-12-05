@@ -80,3 +80,16 @@ kalloc(void)
     memset((char *)r, 5, PGSIZE); // fill with junk
   return (void *)r;
 }
+
+#if BCACHE_SELFTEST
+int
+test_freepages(void)
+{
+  int count = 0;
+  acquire(&kmem.lock);
+  for (struct run *r = kmem.freelist; r; r = r->next)
+    count++;
+  release(&kmem.lock);
+  return count;
+}
+#endif

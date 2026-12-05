@@ -20,6 +20,8 @@
 
 #define READ_AHEAD_BLOCKS 2
 
+#ifndef BCACHE_SELFTEST
 #define BCACHE_SELFTEST 0
+#endif
 // Enable with BCACHE_SELFTEST on boots with at least two harts.
 #define BCACHE_K01 0

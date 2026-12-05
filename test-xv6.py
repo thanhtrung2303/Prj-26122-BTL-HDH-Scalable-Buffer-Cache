@@ -16,6 +16,8 @@ sys.stdout.reconfigure(line_buffering=True)
 parser = argparse.ArgumentParser()
 parser.add_argument('testrex', help="test name or regular expression")
 parser.add_argument("-q", action='store_true', help="usertests quick")
+parser.add_argument("--prepared", action="store_true",
+                    help="usertests: use the caller's fresh build/image and stream the QEMU transcript")
 args = parser.parse_args()
 
 class QEMU(object):
@@ -81,6 +83,9 @@ class QEMU(object):
                 break
             if len(buf) == 0:  # qemu exited
                 break
+            if args.prepared:
+                sys.stdout.buffer.write(buf)
+                sys.stdout.buffer.flush()
             self.outbytes.extend(buf)
         self.output = self.outbytes.decode("utf-8", "replace")
 
@@ -97,7 +102,8 @@ class QEMU(object):
         found = False
         for line in self.lines():
             if any(re.match(r, line) for r in regexps):
-                print(line)
+                if not args.prepared:
+                    print(line)
                 found = True
         if not found and exit:
             self.error(*regexps)
@@ -121,8 +127,12 @@ class QEMU(object):
             time.sleep(1)
             timeleft = deadline - time.time()
             if timeleft < 0:
+                if args.prepared:
+                    raise TimeoutError(f"guest timeout after {timeout}s")
                 self.error(*regexps)
             self.read()
+            if args.prepared and (self.proc.poll() is not None or "panic:" in self.output or "SOME TESTS FAILED" in self.output):
+                raise RuntimeError("QEMU stopped or guest failed")
             if progress:
                 self.progress(progress)
             if self.match(*regexps, exit=False):
@@ -202,6 +212,19 @@ def test_usertests(test=""):
         timeout = 300
     elif test != "":
         opt += " " + test
+    if args.prepared:
+        q = QEMU()
+        try:
+            q.monitor(r"^\$ $", timeout=60)
+            q.cmd("usertests" + opt + "\n")
+            q.monitor("^ALL TESTS PASSED$", timeout=timeout)
+            q.cmd(b"\x01x")
+            if q.proc.wait(timeout=10):
+                q.error("QEMU exit status")
+            q.read()
+        finally:
+            q.stop()
+        return
     q = QEMU(True)
     q.cmd("usertests" + opt + "\n")
     q.monitor('^ALL TESTS PASSED', progress='test', timeout=timeout)

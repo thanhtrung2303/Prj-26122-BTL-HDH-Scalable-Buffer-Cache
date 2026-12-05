@@ -873,3 +873,23 @@ nameiparent(char *path, char *name)
 {
   return namex(path, 1, name);
 }
+
+#if BCACHE_SELFTEST
+// Sample on a quiescent root filesystem. Inode zero is reserved.
+int
+test_freeinodes(void)
+{
+  int count = 0;
+  for (uint i = 1; i < sb.ninodes;) {
+    struct buf *bp = bread(ROOTDEV, IBLOCK(i, sb));
+    struct dinode *inodes = (struct dinode *)bp->data;
+    do {
+      if (inodes[i % IPB].type == 0)
+        count++;
+      i++;
+    } while (i < sb.ninodes && i % IPB != 0);
+    brelse(bp);
+  }
+  return count;
+}
+#endif
