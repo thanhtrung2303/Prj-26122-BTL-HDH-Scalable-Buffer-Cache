@@ -32,8 +32,7 @@ setup(void)
   }
 
   close(fd);
-  printf("p02bench: created p02data, size=%d bytes\n",
-         NUM_BLOCKS * BLOCK_SIZE);
+  printf("p02bench: created p02data, size=%d bytes\n", NUM_BLOCKS * BLOCK_SIZE);
   return 0;
 }
 
@@ -48,7 +47,7 @@ run(void)
   int start, end;
   struct cache_stats stats;
 
-  #define P02_PASSES 200
+#define P02_PASSES 200
 
   if (cachereset() < 0) {
     fprintf(2, "p02bench: counter reset failed\n");
@@ -102,10 +101,8 @@ run(void)
   printf("demand_disk_reads: %lu\n", stats.demand_disk_reads);
 
   printf("read_ahead_lookups: %lu\n", stats.read_ahead_lookups);
-  printf("read_ahead_lookup_hits: %lu\n",
-         stats.read_ahead_lookup_hits);
-  printf("read_ahead_lookup_misses: %lu\n",
-         stats.read_ahead_lookup_misses);
+  printf("read_ahead_lookup_hits: %lu\n", stats.read_ahead_lookup_hits);
+  printf("read_ahead_lookup_misses: %lu\n", stats.read_ahead_lookup_misses);
   printf("read_ahead_skips: %lu\n", stats.read_ahead_skips);
   printf("read_ahead_disk_reads: %lu\n", stats.read_ahead_disk_reads);
 
@@ -125,8 +122,8 @@ main(int argc, char *argv[])
   }
 
   if (argc == 2 && strcmp(argv[1], "run") == 0) {
-  run();
-  exit(0);
+    run();
+    exit(0);
   }
 
   fprintf(2, "Usage: p02bench setup | run\n");
