@@ -71,6 +71,10 @@ void            ireclaim(int);
 
 // kalloc.c
 void*           kalloc(void);
+#if BCACHE_SELFTEST
+int             test_freepages(void);
+int             test_freeinodes(void);
+#endif
 void            kfree(void *);
 void            kinit(void);
 

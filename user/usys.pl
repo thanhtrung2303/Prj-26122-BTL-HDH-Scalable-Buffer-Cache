@@ -45,3 +45,6 @@ entry("uptime");
 entry("sync");
 entry("cachestat");
 entry("cachereset");
+print "#if BCACHE_SELFTEST\n";
+entry("testresources");
+print "#endif\n";
