@@ -27,9 +27,11 @@ stats(void)
   int fd = open("README", O_RDONLY);
   char byte;
   check(fd >= 0 && read(fd, &byte, 1) == 1 && close(fd) == 0, "fixture read");
-  check(cachestat(&before) == 0 && before.demand_lookups > 0, "pre-reset activity");
+  check(cachestat(&before) == 0 && before.demand_lookups > 0,
+        "pre-reset activity");
   check(cachereset() == 0 && cachestat(&after) == 0, "reset and snapshot");
-  check(memcmp(&after, &zero, sizeof(after)) == 0, "nonzero counter after reset");
+  check(memcmp(&after, &zero, sizeof(after)) == 0,
+        "nonzero counter after reset");
   printf("PASS cachereset all nine counters zero\n");
 }
 
@@ -53,11 +55,12 @@ resources(void)
   check(unlink("w7leak.tmp") == 0, "unlink");
   check(sync() == 0 && testresources(after) == 0, "final snapshot");
   printf("free_pages before=%d after=%d delta=%d\n", before[0], after[0],
-         after[0]-before[0]);
+         after[0] - before[0]);
   printf("free_inodes before=%d after=%d delta=%d\n", before[1], after[1],
-         after[1]-before[1]);
+         after[1] - before[1]);
   check(before[0] > 0 && before[1] > 0 && before[0] == after[0] &&
-        before[1] == after[1], "resource counts changed");
+          before[1] == after[1],
+        "resource counts changed");
   printf("PASS resources\n");
 }
 
