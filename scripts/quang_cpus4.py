@@ -208,11 +208,12 @@ def main():
     parser.add_argument("--suite", required=True, choices=("stock", "kernel", "stress", "bench"))
     parser.add_argument("--sha", default=CANDIDATE, help="committed C0/C1 source")
     parser.add_argument("--output", type=Path, required=True, help="new directory")
+    parser.add_argument("--bench-repeats", type=int, default=5, help="boots per P01/P04 configuration")
     parser.add_argument("--first-run", type=int, default=1, help="new sequence for a repeat attempt")
     parser.add_argument("--toolprefix", default=os.environ.get("TOOLPREFIX", "riscv64-linux-gnu-"))
     opts = parser.parse_args()
-    if opts.first_run < 1:
-        parser.error("first run must be positive")
+    if min(opts.first_run, opts.bench_repeats) < 1:
+        parser.error("first run and benchmark repeat count must be positive")
     candidate = w6.output(["git", "rev-parse", "--verify", opts.sha + "^{commit}"])
     dest = opts.output.resolve()
     dest.mkdir(parents=True, exist_ok=False)
@@ -222,6 +223,7 @@ def main():
                host_available_cpus=len(os.sched_getaffinity(0)), python=platform.python_version(),
                runner_sha256=w6.sha256(Path(__file__)), shared_runner_sha256=w6.sha256(Path(w6.__file__)),
                toolprefix=opts.toolprefix, first_run=opts.first_run,
+               bench_repeats=opts.bench_repeats if opts.suite == "bench" else None,
                tools={t: w6.output([t, "--version"]).splitlines()[0] for t in
                       ("qemu-system-riscv64", opts.toolprefix + "gcc", "gcc", "make", "git")},
                fixture_sha256={str(f.relative_to(ROOT)): w6.sha256(f) for f in
@@ -247,7 +249,7 @@ def main():
                 images = {(c, t): prepare(tmp, dest, c, t, sources[c], candidate, opts.toolprefix)
                           for c, t in itertools.product(("B0", "C0"), ("P01", "P04"))}
                 env["benchmark_disk_sha256"] = w6.sha256(tmp / "shared.img")
-                for i in range(5):
+                for i in range(opts.bench_repeats):
                     tests = ("P01", "P04") if i % 2 == 0 else ("P04", "P01")
                     for test in tests:
                         slot = int(test == "P04")
