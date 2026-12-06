@@ -1,0 +1,17 @@
+
+[host 2026-12-06T06:15:08+00:00] source=37f1a66c573cfb57fffbe75e3ec80e0f10942d4e config=C1 test=B01 CPUS=4 run=01 RA=1 SELFTEST=0 K01=0 P04=0
+
+[host 2026-12-06T06:15:08+00:00] qemu-system-riscv64 -machine virt -bios none -kernel /tmp/quang-4cpu-1yzg73dl/C1-boot/kernel/kernel -m 128M -smp 4 -display none -serial stdio -monitor none -global virtio-mmio.force-legacy=false -drive file=/tmp/quang-4cpu-1yzg73dl/C1-boot/fs.img,if=none,format=raw,id=x0,snapshot=on -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+[host 2026-12-06T06:15:08+00:00] kernel_sha256=e71ce00b07ea28fa165b0022ae30fd621cc318704c6c5cf9279380f792f82a39 disk_sha256=30529899bd3d70b2db68f37d7e8b14bff0c040713f764a606a7dbdb7b7683652 snapshot=on
+
+xv6 kernel is booting
+
+hart 1 starting
+hart 2 starting
+hart 3 starting
+init: starting sh
+$ echo B01-shell-ready
+B01-shell-ready
+$ 
+[host 2026-12-06T06:15:08+00:00] RESULT B01 C1 CPUS=4 run=01 single PASS
