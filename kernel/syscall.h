@@ -23,3 +23,6 @@
 #define SYS_sync       22
 #define SYS_cachestat  23
 #define SYS_cachereset 24
+#if BCACHE_SELFTEST
+#define SYS_testresources 25
+#endif

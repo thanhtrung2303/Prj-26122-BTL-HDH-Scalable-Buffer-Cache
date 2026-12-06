@@ -133,3 +133,15 @@ sys_cachereset(void)
   bcache_stats_reset();
   return 0;
 }
+
+#if BCACHE_SELFTEST
+uint64
+sys_testresources(void)
+{
+  uint64 addr;
+  argaddr(0, &addr);
+  int counts[2] = {test_freepages(), test_freeinodes()};
+  struct proc *p = myproc();
+  return copyout(p->pagetable, p->sz, addr, (char *)counts, sizeof(counts));
+}
+#endif

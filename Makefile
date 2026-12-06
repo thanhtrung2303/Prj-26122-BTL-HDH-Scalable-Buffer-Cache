@@ -171,6 +171,15 @@ UPROGS=\
 	$U/_cache_stat \
 	$U/_p02bench\
 
+ifeq ($(SELFTEST),1)
+CFLAGS += -DBCACHE_SELFTEST=1
+UPROGS += $U/_week7check
+endif
+
+.PHONY: test
+test:
+	python3 scripts/week07_test.py $(WEEK07_ARGS)
+
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
 

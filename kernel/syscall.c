@@ -105,6 +105,9 @@ extern uint64 sys_close(void);
 extern uint64 sys_sync(void);
 extern uint64 sys_cachestat(void);
 extern uint64 sys_cachereset(void);
+#if BCACHE_SELFTEST
+extern uint64 sys_testresources(void);
+#endif
 
 // An array mapping syscall numbers from syscall.h
 // to the function that handles the system call.
@@ -134,6 +137,9 @@ static uint64 (*syscalls[])(void) = {
   [SYS_sync]    = sys_sync,
   [SYS_cachestat] = sys_cachestat,
   [SYS_cachereset] = sys_cachereset,
+#if BCACHE_SELFTEST
+  [SYS_testresources] = sys_testresources,
+#endif
   // clang-format on
 };
 

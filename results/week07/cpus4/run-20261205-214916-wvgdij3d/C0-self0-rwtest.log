@@ -1,0 +1,63 @@
+run=run
+SHA=2c5d118db4bd65725c0a56b3c2fcadbef6423d6a
+build_inputs_sha256=43693df286533c4e3ce9db6a112ca6ae7adff89813d1a18cfa1f3715a431cfc6
+working tree:
+ M Makefile
+ M kernel/defs.h
+ M kernel/fs.c
+ M kernel/kalloc.c
+ M kernel/param.h
+ M kernel/syscall.c
+ M kernel/syscall.h
+ M kernel/sysproc.c
+ D results/p02/C0_run1.log
+ D results/p02/C0_run2.log
+ D results/p02/C0_run3.log
+ D results/p02/C0_run4.log
+ D results/p02/C0_run5.log
+ D results/p02/C1_run1.log
+ D results/p02/C1_run2.log
+ D results/p02/C1_run3.log
+ D results/p02/C1_run4.log
+ D results/p02/C1_run5.log
+ M results/p02/p02_summary.md
+ M scripts/p02_log.sh
+ M test-xv6.py
+ M tests/README.md
+ M user/usys.pl
+?? results/p02/C0_cpus4_run1.log
+?? results/p02/C0_cpus4_run2.log
+?? results/p02/C0_cpus4_run3.log
+?? results/p02/C0_cpus4_run4.log
+?? results/p02/C0_cpus4_run5.log
+?? results/p02/C1_cpus4_run1.log
+?? results/p02/C1_cpus4_run2.log
+?? results/p02/C1_cpus4_run3.log
+?? results/p02/C1_cpus4_run4.log
+?? results/p02/C1_cpus4_run5.log
+?? results/p02_20passes/
+?? results/week04/trung-local-backup/
+?? results/week07/
+?? scripts/b01_log.sh
+?? scripts/week07_test.py
+?? user/week7check.c
+CPUS=4 RA=0 SELFTEST=0
+guest=rwtest
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 4 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+hart 2 starting
+hart 3 starting
+hart 1 starting
+init: starting sh
+$ rwtest
+=== xv6 Read/Write Tests ===
+PASS: basic read/write (4096 bytes)
+PASS: repeated reads (5 times)
+PASS: large file read (65536 bytes)
+PASS: concurrent read (parent + child)
+=== ALL TESTS PASSED ===
+$ QEMU: Terminated
+
+{'B04': 'PASS'}
