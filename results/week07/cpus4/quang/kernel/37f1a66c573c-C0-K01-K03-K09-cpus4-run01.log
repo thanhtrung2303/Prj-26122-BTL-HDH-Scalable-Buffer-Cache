@@ -1,0 +1,36 @@
+
+[host 2026-12-06T05:43:59+00:00] source=37f1a66c573cfb57fffbe75e3ec80e0f10942d4e config=C0 test=K01-K03-K09 CPUS=4 run=01 RA=0 SELFTEST=1 K01=1 P04=0
+
+[host 2026-12-06T05:43:59+00:00] qemu-system-riscv64 -machine virt -bios none -kernel /tmp/quang-4cpu-4zso3svw/C0-K/kernel/kernel -m 128M -smp 4 -display none -serial stdio -monitor none -global virtio-mmio.force-legacy=false -drive file=/tmp/quang-4cpu-4zso3svw/C0-K/fs.img,if=none,format=raw,id=x0,snapshot=on -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+[host 2026-12-06T05:43:59+00:00] kernel_sha256=c45fb96138eabaeec4ad76a0d39cb71f802c6c7c1ac30f54cb10581cbf66430e disk_sha256=b4e7292e554a3d64440125c275d2b7334b8939deb1c5d22e3f669c7072715551 snapshot=on
+
+xv6 kernel is booting
+
+hart 3 starting
+hart 2 starting
+hart 1 starting
+BCACHE SELFTEST starting
+PASS: stats snapshot aggregation and counter-only reset
+PASS: pinned mappings and repeated lookup
+PASS K09: full cache returned null, lookups=1 skips=1 disk_reads=0 pins=30
+PASS: read-ahead returns zero when full
+PASS: unpin, reuse and bucket migration
+PASS K03: same/cross-bucket reuse and mapping invariants
+PASS K05: oldest idle buffer across buckets
+PASS K06: timestamp only on final release
+BCACHE SELFTEST PASSED
+PASS S02: read-ahead lookup=1 miss=1 disk_reads=1
+PASS S02: demand lookup=1 hit=1 disk_reads=0
+PASS K01 counters: lookups=2 hit=1 miss=1
+PASS K01: two hart misses, one allocation, one recheck hit
+PASS K07: waiter protects buffer until final release
+init: starting sh
+$ echo selftest-shell-ready
+selftest-shell-ready
+$ 
+[host 2026-12-06T05:44:00+00:00] RESULT K01 C0 CPUS=4 run=01 single PASS
+
+[host 2026-12-06T05:44:00+00:00] RESULT K03 C0 CPUS=4 run=01 single PASS
+
+[host 2026-12-06T05:44:00+00:00] RESULT K09 C0 CPUS=4 run=01 single PASS

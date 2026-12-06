@@ -1,0 +1,43 @@
+
+[host 2026-12-06T05:54:44+00:00] source=59f4752ab02310127774058d8243e05697a10105 config=B0 test=P04 CPUS=4 run=04 RA=stock SELFTEST=0 K01=0 P04=1
+
+[host 2026-12-06T05:54:44+00:00] qemu-system-riscv64 -machine virt -bios none -kernel /tmp/quang-4cpu-n9dp8fg6/B0-P04/kernel/kernel -m 128M -smp 4 -display none -serial stdio -monitor none -global virtio-mmio.force-legacy=false -drive file=/tmp/quang-4cpu-n9dp8fg6/shared.img,if=none,format=raw,id=x0,snapshot=on -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+[host 2026-12-06T05:54:44+00:00] kernel_sha256=34eba2be9d9961c7e01160f5d9ff40ff9cfc4bc9e484f3d27b8accc2dd45e47f disk_sha256=8ee8218ba92e1e897e5511559a7e5186d518339b4a193a8e3a4639b88279af32 snapshot=on
+
+xv6 kernel is booting
+
+hart 2 starting
+hart 3 starting
+hart 1 starting
+init: starting sh
+$ 
+[host 2026-12-06T05:54:44+00:00] phase=cold guest=w6bench P04 then go
+w6bench P04
+W6 READY
+go
+W6 END
+W6 LOCK global acquires=14592 failed=24090
+W6 LOCK bucket acquires=0 failed=0
+W6 LOCK eviction acquires=0 failed=0
+W6 LOCK lru_clock acquires=0 failed=0
+W6 PASS bytes=4194304
+$ 
+[host 2026-12-06T05:54:46+00:00] PASS elapsed_ns=1393183124 bytes=4194304
+
+[host 2026-12-06T05:54:46+00:00] phase=warm guest=w6bench P04 then go
+w6bench P04
+W6 READY
+go
+W6 END
+W6 LOCK global acquires=14592 failed=17828
+W6 LOCK bucket acquires=0 failed=0
+W6 LOCK eviction acquires=0 failed=0
+W6 LOCK lru_clock acquires=0 failed=0
+W6 PASS bytes=4194304
+$ 
+[host 2026-12-06T05:54:47+00:00] PASS elapsed_ns=1447293198 bytes=4194304
+
+[host 2026-12-06T05:54:47+00:00] RESULT P04 B0 CPUS=4 run=04 cold PASS
+
+[host 2026-12-06T05:54:47+00:00] RESULT P04 B0 CPUS=4 run=04 warm PASS

@@ -1,0 +1,18 @@
+
+[host 2026-12-06T05:44:20+00:00] source=59f4752ab02310127774058d8243e05697a10105 config=B0 test=STRESS CPUS=1 run=07 RA=stock SELFTEST=0 K01=0 P04=0
+
+[host 2026-12-06T05:44:20+00:00] qemu-system-riscv64 -machine virt -bios none -kernel /tmp/quang-4cpu-eqkg9wma/B0-stress/kernel/kernel -m 128M -smp 1 -display none -serial stdio -monitor none -global virtio-mmio.force-legacy=false -drive file=/tmp/quang-4cpu-eqkg9wma/B0-stress/fs.img,if=none,format=raw,id=x0,snapshot=on -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+[host 2026-12-06T05:44:20+00:00] kernel_sha256=d4e317940b7f23a6e5e92d7d1c1736a646fea37bbc3d2f1f9d44231447da5718 disk_sha256=4b68a4f9c23c3745b77efef3ec9f6fe1ee3b47814c5a9b1d08c4fe9357b9109e snapshot=on
+
+xv6 kernel is booting
+
+init: starting sh
+$ d03test
+D03: shared file, 3 children, 20 rounds
+D03 PASS: shared file
+D03: separate files, 3 children, 20 rounds
+D03 PASS: separate files
+D03 PASS: all tests (20 rounds)
+$ 
+[host 2026-12-06T05:44:21+00:00] RESULT STRESS B0 CPUS=1 run=07 single PASS

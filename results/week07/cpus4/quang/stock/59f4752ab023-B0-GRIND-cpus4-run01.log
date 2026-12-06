@@ -1,0 +1,26 @@
+
+[host 2026-12-06T05:46:42+00:00] source=59f4752ab02310127774058d8243e05697a10105 config=B0 test=GRIND CPUS=4 run=01 RA=stock SELFTEST=0 K01=0 P04=0
+
+[host 2026-12-06T05:46:42+00:00] qemu-system-riscv64 -machine virt -bios none -kernel /tmp/quang-4cpu-4sgdrimr/B0-stock/kernel/kernel -m 128M -smp 4 -display none -serial stdio -monitor none -global virtio-mmio.force-legacy=false -drive file=/tmp/quang-4cpu-4sgdrimr/B0-stock/fs.img,if=none,format=raw,id=x0,snapshot=on -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+[host 2026-12-06T05:46:42+00:00] kernel_sha256=d4e317940b7f23a6e5e92d7d1c1736a646fea37bbc3d2f1f9d44231447da5718 disk_sha256=8e7f0c5ee750d6f1b390a8a13668cf5b22384e71d07272e0b2294482f004757c snapshot=on
+
+xv6 kernel is booting
+
+hart 2 starting
+hart 1 starting
+hart 3 starting
+init: starting sh
+$ 
+[host 2026-12-06T05:46:42+00:00] policy: 3 consecutive windows x 10s; each needs A>=1 and B>=1; stock grind stays alive without panic, diagnostics or shell
+grind
+BA
+[host 2026-12-06T05:46:52+00:00] grind window=1 A=1 B=1
+BABA
+[host 2026-12-06T05:47:02+00:00] grind window=2 A=2 B=2
+BABA
+[host 2026-12-06T05:47:12+00:00] grind window=3 A=2 B=2
+
+[host 2026-12-06T05:47:12+00:00] bounded grind observed 30.00s; stopping this VM intentionally
+
+[host 2026-12-06T05:47:12+00:00] RESULT GRIND B0 CPUS=4 run=01 single PASS
