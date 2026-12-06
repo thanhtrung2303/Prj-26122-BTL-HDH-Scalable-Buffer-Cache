@@ -205,7 +205,7 @@ def run_case(dest, config, sha, case, cpus, number, kernel, disk, timeout):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", required=True, choices=("stock", "kernel", "stress", "bench"))
+    parser.add_argument("--suite", required=True, choices=("boot", "stock", "kernel", "stress", "bench"))
     parser.add_argument("--sha", default=CANDIDATE, help="committed C0/C1 source")
     parser.add_argument("--output", type=Path, required=True, help="new directory")
     parser.add_argument("--bench-repeats", type=int, default=5, help="boots per P01/P04 configuration")
@@ -268,6 +268,8 @@ def main():
                                 record(config, sources[config], "STRESS", cpus, opts.first_run + i, kernel, disk, 120)
                     else:
                         cases = ("K01-K03-K09",) if opts.suite == "kernel" else ("B01", "B02", "B03", "GRIND")
+                        if opts.suite == "boot":
+                            cases = ("B01",)
                         for case in cases:
                             record(config, sources[config], case, 4, opts.first_run, kernel, disk,
                                    600 if case == "B02" else 120)
