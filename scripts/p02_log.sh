@@ -9,6 +9,7 @@ set -u
 
 RA="${1:-}"
 RUN="${2:-}"
+readonly CPUS=4
 
 if [[ "$RA" != "0" && "$RA" != "1" ]]; then
     echo "Usage: ./scripts/p02_log.sh <0|1> <run_number>"
@@ -29,7 +30,7 @@ else
 fi
 
 LOG_DIR="results/p02"
-LOG_FILE="$LOG_DIR/${CONFIG}_run${RUN}.log"
+LOG_FILE="$LOG_DIR/${CONFIG}_cpus${CPUS}_run${RUN}.log"
 
 mkdir -p "$LOG_DIR"
 
@@ -55,7 +56,7 @@ echo "======================================"
     echo "read_ahead: $READ_AHEAD"
     echo "run: $RUN"
     echo "RA: $RA"
-    echo "CPUS: 3"
+    echo "CPUS: $CPUS"
     echo "timestamp: $(date '+%Y-%m-%d %H:%M:%S')"
     echo "git_commit: $(git rev-parse HEAD 2>/dev/null || echo unknown)"
     echo "benchmark_sha256: $(sha256sum user/p02bench.c | awk '{print $1}')"
@@ -81,7 +82,7 @@ echo "======================================"
 
         # Exit QEMU.
         printf '\001x'
-    } | timeout 60s make qemu CPUS=3 RA="$RA" 2>&1 | tee "$QEMU_OUTPUT"
+    } | timeout 60s make qemu CPUS="$CPUS" RA="$RA" 2>&1 | tee "$QEMU_OUTPUT"
 
     PIPE_STATUS=("${PIPESTATUS[@]}")
     QEMU_STATUS=${PIPE_STATUS[1]}
