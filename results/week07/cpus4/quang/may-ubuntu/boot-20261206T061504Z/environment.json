@@ -1,0 +1,42 @@
+{
+  "started_utc": "2026-12-06T06:15:04+00:00",
+  "suite": "boot",
+  "source_sha": {
+    "B0": "59f4752ab02310127774058d8243e05697a10105",
+    "C0": "37f1a66c573cfb57fffbe75e3ec80e0f10942d4e",
+    "C1": "37f1a66c573cfb57fffbe75e3ec80e0f10942d4e"
+  },
+  "invocation": [
+    "scripts/quang_cpus4.py",
+    "--suite",
+    "boot",
+    "--output",
+    "results/week07/cpus4/quang/may-ubuntu/boot-20261206T061504Z"
+  ],
+  "primary_CPUS": 4,
+  "stress_appendix_CPUS": 1,
+  "host": "Linux-7.2.6-quang-t7-x86_64-with-glibc2.43",
+  "host_available_cpus": 12,
+  "python": "3.14.4",
+  "runner_sha256": "28d34a4e23b05bd450a624326fdc31e31bdf0b4522d3496a107fd29ad5d93720",
+  "shared_runner_sha256": "9bbb72cfa50e24d96cdbedea6fad9c428d2d6259b0fe787b5745704ec63a2df0",
+  "toolprefix": "riscv64-linux-gnu-",
+  "first_run": 1,
+  "bench_repeats": null,
+  "tools": {
+    "qemu-system-riscv64": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)",
+    "riscv64-linux-gnu-gcc": "riscv64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+    "gcc": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+    "make": "GNU Make 4.4.1",
+    "git": "git version 2.53.0"
+  },
+  "fixture_sha256": {
+    "tests/week07/quang-selftest.patch": "68e40cae59f6fd78bc70af37b2d39f50eb35d52f0d51b910b5a7570f9e01b176",
+    "tests/week06/p04-locks.patch": "4c141b8e9b7d809ffbf439344cfd73709911c69f8c6df9d62bd4372334d3a0fe",
+    "tests/week06/w6bench.c": "0a747a1e4a9a71e2edd590c0acacfedea15215d1ebb4245d48ec2f99f0761bd2"
+  },
+  "build_policy": "Detached clean clone per build. Test-only flags/patches in build logs.",
+  "grind_policy": "3 windows x 10s with A>=1 and B>=1 in each; no diagnostic, shell or early exit.",
+  "data_policy": "Fresh QEMU disk snapshot per boot. Cold and warm share one boot in benchmarks.",
+  "finished_utc": "2026-12-06T06:15:08+00:00"
+}

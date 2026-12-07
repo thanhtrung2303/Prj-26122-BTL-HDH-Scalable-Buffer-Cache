@@ -1,0 +1,56 @@
+--- a/kernel/param.h
++++ b/kernel/param.h
+@@ -24,4 +24,4 @@
+ #define BCACHE_SELFTEST 0
+ #endif
+ // Enable with BCACHE_SELFTEST on boots with at least two harts.
+-#define BCACHE_K01 0
++#define BCACHE_K01 1
+--- a/kernel/bio.c
++++ b/kernel/bio.c
+@@ -562,6 +562,8 @@
+ void
+ bcache_k01(void)
+ {
++  struct cache_stats expected, actual;
++  bcache_stats_snapshot(&expected);
+   int pid = kfork();
+   if (pid < 0)
+     panic("K01: fork");
+@@ -570,6 +572,13 @@
+   if (kwait(0) != pid || k01_arrivals != 2 || k01_allocations != 1 ||
+       k01_rechecks != 1 || b != k01_child_buf || b->refcnt != 0)
+     panic("K01: miss/recheck mismatch");
++  bcache_stats_snapshot(&actual);
++  expected.demand_lookups += 2;
++  expected.demand_lookup_hits++;
++  expected.demand_lookup_misses++;
++  if (memcmp(&actual, &expected, sizeof(actual)) != 0)
++    panic("K01: counter deltas");
++  printk("PASS K01 counters: lookups=2 hit=1 miss=1\n");
+   check_mappings();
+   printk("PASS K01: two hart misses, one allocation, one recheck hit\n");
+ }
+@@ -607,9 +616,20 @@
+ 
+   // This block is absent. All buffers are pinned.
+   // bread_ra must return before any disk I/O can occur.
++  struct cache_stats expected, actual;
++  bcache_stats_snapshot(&expected);
+   if (bread_ra(ROOTDEV, base + NBUF) != 0)
+-    panic("selftest: full cache");
+-
++    panic("K09: expected null");
++  bcache_stats_snapshot(&actual);
++  expected.read_ahead_lookups++;
++  expected.read_ahead_skips++;
++  if (memcmp(&actual, &expected, sizeof(actual)) != 0)
++    panic("K09: wrong counters on full cache");
++  for (int i = 0; i < NBUF; i++) {
++    if (held[i]->refcnt != 1)
++      panic("K09: lost or leaked pin");
++  }
++  printk("PASS K09: full cache returned null, lookups=1 skips=1 disk_reads=0 pins=%d\n", NBUF);
+   printk("PASS: read-ahead returns zero when full\n");
+ 
+   // Free exactly one buffer. The next miss must reuse that buffer.

@@ -1,0 +1,127 @@
+{
+  "started_utc": "2026-12-05T09:51:46+00:00",
+  "runner_base_sha": "11f6f34375e9a4744418b8e4489bce2dbeda55d8",
+  "source_sha": {
+    "B0": "59f4752ab02310127774058d8243e05697a10105",
+    "C0": "bde8afc85922f103066e27c830fb75f0643d63cc"
+  },
+  "host": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.16",
+  "host_cpu": "AMD EPYC 9V74 80-Core Processor",
+  "host_cpus_available": 9,
+  "host_cpu_max": null,
+  "monotonic_resolution_s": 1e-09,
+  "toolprefix": "riscv64-linux-gnu-",
+  "tools": {
+    "qemu-system-riscv64": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)",
+    "riscv64-linux-gnu-gcc": "riscv64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0",
+    "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+    "make": "GNU Make 4.4.1",
+    "git": "git version 2.56.1"
+  },
+  "fixture": {
+    "readers": 4,
+    "files": 4,
+    "blocks_per_file": 16,
+    "bsize": 1024,
+    "passes_per_reader": 64,
+    "bytes_per_sample": 4194304,
+    "data_sha256": {
+      "w6data0": "585a61879728e325982482d3ea63caf7285ce6fe22eed33cbe9b50b0a711f8ce",
+      "w6data1": "360eb5d71c89aee60b4da3e38d05413bc371622c413d206f88d30fbe0748c02c",
+      "w6data2": "14057407bd5955e5860f59dd38dd32d98b0355e67591b10c4b351b3a81d06b75",
+      "w6data3": "881d6d7a9af9ec6ef3203fdf532c693427c6582e15a74a24384448ea883279d8"
+    }
+  },
+  "guest": {
+    "ram_mib": 128,
+    "fssize_blocks": 2000,
+    "nbuf": 30,
+    "buckets_c0": 13,
+    "C0_READ_AHEAD_ENABLED": 0,
+    "C0_BCACHE_SELFTEST": 0,
+    "C0_BCACHE_K01": 0
+  },
+  "clock": "host monotonic_ns from sending go to receiving W6 END; boot, fork, expected data setup and counter output excluded",
+  "ordering": "one QEMU at a time; each round pairs B0 and C0, reverses pair order and rotates test/CPU order",
+  "repeats": 1,
+  "timeout_per_marker_s": 120,
+  "builds": {
+    "B0-P01": {
+      "source_sha": "59f4752ab02310127774058d8243e05697a10105",
+      "status_before_patches": "clean",
+      "patches": [],
+      "log": "build-B0-P01.log",
+      "kernel_sha256": "70f5799f16ecb4c4a8be7827051477d2e4417486d5a3c2b5db187311a59e09c8"
+    },
+    "B0-P04": {
+      "source_sha": "59f4752ab02310127774058d8243e05697a10105",
+      "status_before_patches": "clean",
+      "patches": [
+        "p04-locks.patch"
+      ],
+      "log": "build-B0-P04.log",
+      "kernel_sha256": "b6e474c638036b64e0255c4230fc39f315775b75eefaaca834687261a02deac5"
+    },
+    "C0-P01": {
+      "source_sha": "bde8afc85922f103066e27c830fb75f0643d63cc",
+      "status_before_patches": "clean",
+      "patches": [
+        "c0.patch"
+      ],
+      "log": "build-C0-P01.log",
+      "kernel_sha256": "222a0f9360911d9bc6c2aaadf72ff13174fe3ee86e6c973b8ea8b7ee98d07f11"
+    },
+    "C0-P04": {
+      "source_sha": "bde8afc85922f103066e27c830fb75f0643d63cc",
+      "status_before_patches": "clean",
+      "patches": [
+        "c0.patch",
+        "p04-locks.patch"
+      ],
+      "log": "build-C0-P04.log",
+      "kernel_sha256": "a7a46f7131c6076dd050f96ef857d118f10681eb627e66e8d9f728a5348fb4b6"
+    }
+  },
+  "input_files_sha256": {
+    "scripts/quang_week06.py": "9bbb72cfa50e24d96cdbedea6fad9c428d2d6259b0fe787b5745704ec63a2df0",
+    "tests/week06/c0.patch": "94f574c1c0642e3bcd83d60c30d9568bd87d85eb914fc69a25387f3874131bbc",
+    "tests/week06/p04-locks.patch": "4c141b8e9b7d809ffbf439344cfd73709911c69f8c6df9d62bd4372334d3a0fe",
+    "tests/week06/w6bench.c": "0a747a1e4a9a71e2edd590c0acacfedea15215d1ebb4245d48ec2f99f0761bd2"
+  },
+  "invocation": [
+    "/workspace/scratch/7ca884473e77/hdh-week07/scripts/quang_week06.py",
+    "--repeats",
+    "1",
+    "--output",
+    "/tmp/hdh7-live-test-01"
+  ],
+  "shared_image_sha256": "af172b25413bf5895ba42e110775d7f9b9e85b98720bace17920ef753d1549d3",
+  "qemu_template": [
+    "qemu-system-riscv64",
+    "-machine",
+    "virt",
+    "-bios",
+    "none",
+    "-kernel",
+    "<kernel>",
+    "-m",
+    "128M",
+    "-smp",
+    "<1|3>",
+    "-display",
+    "none",
+    "-serial",
+    "stdio",
+    "-monitor",
+    "none",
+    "-global",
+    "virtio-mmio.force-legacy=false",
+    "-drive",
+    "file=<shared.img>,if=none,format=raw,id=x0,snapshot=on",
+    "-device",
+    "virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0"
+  ],
+  "shared_image_sha256_after": "af172b25413bf5895ba42e110775d7f9b9e85b98720bace17920ef753d1549d3",
+  "finished_utc": "2026-12-05T09:52:15+00:00"
+}
