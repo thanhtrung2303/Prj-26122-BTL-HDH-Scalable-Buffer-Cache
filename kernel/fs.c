@@ -639,8 +639,8 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
     // Prefetch the next blocks after detecting sequential access.
     if (f->ra_seq_blocks >= READ_AHEAD_BLOCKS) {
 #if READ_AHEAD_TRACE
-      printk("READ_AHEAD_TRIGGER inode=%d block=%d window=%d\\n",
-             ip->inum, bn, READ_AHEAD_BLOCKS);
+      printk("READ_AHEAD_TRIGGER inode=%d block=%d window=%d\n", ip->inum, bn,
+             READ_AHEAD_BLOCKS);
 #endif
 
       uint ra_bn;
@@ -659,8 +659,8 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
         if (ra_addr == 0)
           break;
 #if READ_AHEAD_TRACE
-        printk("READ_AHEAD_DATA inode=%d block=%d slot=%d\\n",
-               ip->inum, ra_bn, i);
+        printk("READ_AHEAD_DATA inode=%d block=%d slot=%d\n", ip->inum, ra_bn,
+               i);
 #endif
         bp = bread_ra(ip->dev, ra_addr);
         if (bp == 0)
