@@ -6,6 +6,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      - name: Prepare persistent evidence directory
+        run: mkdir -p artifacts
       - run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-linux-gnu qemu-system-riscv clang-format bc
       - run: make fmt && git diff --exit-code
       - run: make kernel/kernel fs.img
@@ -14,37 +16,39 @@ jobs:
         run: |
           make clean
           RA=0 TRACE=0 CPUS=3 ./test-xv6.py retest
-          cp retest-linux.log retest-c0.log
+          cp retest-linux.log artifacts/retest-c0.log
       - name: Run B04/D01/D02/D03/D04/D07/D08 retests on Linux (C1)
         run: |
           make clean
           RA=1 TRACE=0 CPUS=3 ./test-xv6.py retest
-          cp retest-linux.log retest-c1.log
+          cp retest-linux.log artifacts/retest-c1.log
       - name: Upload C0/C1 data retest logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: b04-d01-d02-d03-d04-d07-d08-c0-c1-logs
           path: |
-            retest-c0.log
-            retest-c1.log
+            artifacts/retest-c0.log
+            artifacts/retest-c1.log
           if-no-files-found: warn
       - name: R08 trace and counters (C0, read-ahead OFF)
         run: |
           make clean
           RA=0 TRACE=1 CPUS=3 ./test-xv6.py r08
+          cp r08-c0.log artifacts/r08-c0.log
       - name: R08 trace and counters (C1, read-ahead ON)
         run: |
           make clean
           RA=1 TRACE=1 CPUS=3 ./test-xv6.py r08
+          cp r08-c1.log artifacts/r08-c1.log
       - name: Upload R08 C0/C1 trace logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: r08-c0-c1-trace-and-counters
           path: |
-            r08-c0.log
-            r08-c1.log
+            artifacts/r08-c0.log
+            artifacts/r08-c1.log
           if-no-files-found: warn
       - run: ./test-xv6.py crash
 
