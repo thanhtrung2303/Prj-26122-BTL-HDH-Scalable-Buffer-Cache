@@ -207,15 +207,15 @@ def test_retest():
     try:
         for command, success, label in tests:
             print("Run", command, "=>", label)
-            q.cmd(command + "\\n")
+            q.cmd(command + "\n")
             q.monitor(success, progress=success, timeout=180)
             print("PASS:", label)
     finally:
         q.read()
         with open("retest-linux.log", "w") as f:
-            f.write("SOURCE_SHA=" + source_sha + "\\n")
-            f.write("CONFIG=" + config + " READ_AHEAD_ENABLED=" + ra + " CPUS=3\\n")
-            f.write("QEMU=" + qemu_version + "\\n")
+            f.write("SOURCE_SHA=" + source_sha + "\n")
+            f.write("CONFIG=" + config + " READ_AHEAD_ENABLED=" + ra + " CPUS=3\n")
+            f.write("QEMU=" + qemu_version + "\n")
             f.write(q.output)
         q.stop()
     print("Linux retest log saved: retest-linux.log")
