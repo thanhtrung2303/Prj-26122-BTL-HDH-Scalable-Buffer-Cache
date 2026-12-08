@@ -228,6 +228,10 @@ def test_r08():
         sys.exit(1)
 
     config = "C0" if ra == "0" else "C1"
+    source_sha = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], text=True).strip()
+    qemu_version = subprocess.check_output(
+        ["qemu-system-riscv64", "--version"], text=True).splitlines()[0]
     print("R08", config, "READ_AHEAD_ENABLED=" + ra, "CPUS=3", "TRACE=1")
     q = QEMU(True)
     commands = [
@@ -245,7 +249,9 @@ def test_r08():
         q.read()
         log_path = "r08-" + config.lower() + ".log"
         with open(log_path, "w") as f:
+            f.write("SOURCE_SHA=" + source_sha + "\n")
             f.write("CONFIG=" + config + " READ_AHEAD_ENABLED=" + ra + " CPUS=3 TRACE=1\n")
+            f.write("QEMU=" + qemu_version + "\n")
             f.write(q.output)
 
         triggers = re.findall(r"^READ_AHEAD_TRIGGER .*window=(\d+)$", q.output, re.M)
@@ -268,6 +274,21 @@ def test_r08():
                 raise RuntimeError("C1 trace reports a window larger than 2 blocks")
             if any(int(slot) not in (1, 2) for slot in data_slots):
                 raise RuntimeError("C1 trace contains a data slot outside 1..2")
+            counts = []
+            active_count = None
+            for line in q.output.splitlines():
+                if line.startswith("READ_AHEAD_TRIGGER "):
+                    if active_count is not None:
+                        counts.append(active_count)
+                    active_count = 0
+                elif line.startswith("READ_AHEAD_DATA "):
+                    if active_count is None:
+                        raise RuntimeError("C1 data trace has no activation")
+                    active_count += 1
+            if active_count is not None:
+                counts.append(active_count)
+            if not counts or max(counts) > 2:
+                raise RuntimeError("C1 activated more than 2 data blocks in one trigger")
             print("R08 C1 PASS:", len(triggers), "triggers;", len(data_slots),
                   "data-block trace events; read_ahead_lookups =", lookups)
         print("R08 counters: read_ahead_lookups =", lookups,
