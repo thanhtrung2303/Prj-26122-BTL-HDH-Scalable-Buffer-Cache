@@ -1,0 +1,143 @@
+SOURCE_SHA=2d38df02f5672187a4965ec3b52b92b7b15a0ab5
+BUILD_INPUTS_SHA256=5415e799252c9ae750b855b153e66dd2435690feaed6ce7f40b6fa7794b03013
+CONFIG=C1
+CPUS=4 RA=1 TRACE=1 SELFTEST=0
+WORKING_TREE:
+?? results/week07/cpus4/r08-20261208-103816-e0f6g6vj/
+?? results/week07/cpus4/run-20261208-100934-n4fkkxvg/
+?? scripts/week7_r08.py
+QEMU_VERSION=QEMU emulator version 10.2.2 (qemu-10.2.2-1.fc44)
+QEMU_COMMAND=make --no-print-directory qemu CPUS=4 RA=1 TRACE=1 SELFTEST=0
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 4 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+hart 3 starting
+hart 2 starting
+hart 1 starting
+init: starting sh
+$ 
+===== GUEST COMMAND: cache_stat reset =====
+cache_stat reset
+$ 
+===== GUEST COMMAND: d04test =====
+d04test
+READ_AHEAD_TRIGGER inode=32 block=1 window=2
+READ_AHEAD_DATA inode=32 block=2 slot=1
+READ_AHEAD_DATA inode=32 block=3 slot=2
+READ_AHEAD_TRIGGER inode=32 block=2 window=2
+READ_AHEAD_DATA inode=32 block=3 slot=1
+READ_AHEAD_DATA inode=32 block=4 slot=2
+READ_AHEAD_TRIGGER inode=32 block=3 window=2
+READ_AHEAD_DATA inode=32 block=4 slot=1
+READ_AHEAD_DATA inode=32 block=5 slot=2
+READ_AHEAD_TRIGGER inode=32 block=4 window=2
+READ_AHEAD_DATA inode=32 block=5 slot=1
+READ_AHEAD_DATA inode=32 block=6 slot=2
+READ_AHEAD_TRIGGER inode=32 block=5 window=2
+READ_AHEAD_DATA inode=32 block=6 slot=1
+READ_AHEAD_DATA inode=32 block=7 slot=2
+READ_AHEAD_TRIGGER inode=32 block=6 window=2
+READ_AHEAD_DATA inode=32 block=7 slot=1
+READ_AHEAD_DATA inode=32 block=8 slot=2
+READ_AHEAD_TRIGGER inode=32 block=7 window=2
+READ_AHEAD_DATA inode=32 block=8 slot=1
+READ_AHEAD_DATA inode=32 block=9 slot=2
+READ_AHEAD_TRIGGER inode=32 block=8 window=2
+READ_AHEAD_DATA inode=32 block=9 slot=1
+READ_AHEAD_DATA inode=32 block=10 slot=2
+READ_AHEAD_TRIGGER inode=32 block=9 window=2
+READ_AHEAD_DATA inode=32 block=10 slot=1
+READ_AHEAD_DATA inode=32 block=11 slot=2
+READ_AHEAD_TRIGGER inode=32 block=10 window=2
+READ_AHEAD_DATA inode=32 block=11 slot=1
+READ_AHEAD_DATA inode=32 block=12 slot=2
+READ_AHEAD_TRIGGER inode=32 block=11 window=2
+READ_AHEAD_DATA inode=32 block=12 slot=1
+READ_AHEAD_DATA inode=32 block=13 slot=2
+READ_AHEAD_TRIGGER inode=32 block=12 window=2
+READ_AHEAD_DATA inode=32 block=13 slot=1
+READ_AHEAD_DATA inode=32 block=14 slot=2
+READ_AHEAD_TRIGGER inode=32 block=13 window=2
+READ_AHEAD_DATA inode=32 block=14 slot=1
+READ_AHEAD_DATA inode=32 block=15 slot=2
+READ_AHEAD_TRIGGER inode=32 block=14 window=2
+READ_AHEAD_DATA inode=32 block=15 slot=1
+READ_AHEAD_TRIGGER inode=32 block=15 window=2
+D04 PASS: 16 sequential blocks, data and EOF verified
+$ 
+===== GUEST COMMAND: d07test =====
+d07test
+D07: file sizes 0, BSIZE-1, BSIZE, BSIZE+1
+D07 PASS: size=0
+D07 PASS: size=1023
+D07 PASS: size=1024
+READ_AHEAD_TRIGGER inode=32 block=1 window=2
+D07 PASS: size=1025
+D07 PASS: EOF verified for all sizes
+$ 
+===== GUEST COMMAND: d08test =====
+d08test
+READ_AHEAD_TRIGGER inode=32 block=1 window=2
+READ_AHEAD_DATA inode=32 block=2 slot=1
+READ_AHEAD_DATA inode=32 block=3 slot=2
+READ_AHEAD_TRIGGER inode=32 block=2 window=2
+READ_AHEAD_DATA inode=32 block=3 slot=1
+READ_AHEAD_DATA inode=32 block=4 slot=2
+READ_AHEAD_TRIGGER inode=32 block=3 window=2
+READ_AHEAD_DATA inode=32 block=4 slot=1
+READ_AHEAD_DATA inode=32 block=5 slot=2
+READ_AHEAD_TRIGGER inode=32 block=4 window=2
+READ_AHEAD_DATA inode=32 block=5 slot=1
+READ_AHEAD_DATA inode=32 block=6 slot=2
+READ_AHEAD_TRIGGER inode=32 block=5 window=2
+READ_AHEAD_DATA inode=32 block=6 slot=1
+READ_AHEAD_DATA inode=32 block=7 slot=2
+READ_AHEAD_TRIGGER inode=32 block=6 window=2
+READ_AHEAD_DATA inode=32 block=7 slot=1
+READ_AHEAD_DATA inode=32 block=8 slot=2
+READ_AHEAD_TRIGGER inode=32 block=7 window=2
+READ_AHEAD_DATA inode=32 block=8 slot=1
+READ_AHEAD_DATA inode=32 block=9 slot=2
+READ_AHEAD_TRIGGER inode=32 block=8 window=2
+READ_AHEAD_DATA inode=32 block=9 slot=1
+READ_AHEAD_DATA inode=32 block=10 slot=2
+READ_AHEAD_TRIGGER inode=32 block=9 window=2
+READ_AHEAD_DATA inode=32 block=10 slot=1
+READ_AHEAD_DATA inode=32 block=11 slot=2
+READ_AHEAD_TRIGGER inode=32 block=10 window=2
+READ_AHEAD_DATA inode=32 block=11 slot=1
+READ_AHEAD_DATA inode=32 block=12 slot=2
+READ_AHEAD_TRIGGER inode=32 block=11 window=2
+READ_AHEAD_DATA inode=32 block=12 slot=1
+READ_AHEAD_DATA inode=32 block=13 slot=2
+D08 PASS: direct blocks verified
+READ_AHEAD_TRIGGER inode=32 block=12 window=2
+READ_AHEAD_DATA inode=32 block=13 slot=1
+READ_AHEAD_DATA inode=32 block=14 slot=2
+D08 PASS: first indirect block verified
+READ_AHEAD_TRIGGER inode=32 block=13 window=2
+READ_AHEAD_DATA inode=32 block=14 slot=1
+READ_AHEAD_DATA inode=32 block=15 slot=2
+READ_AHEAD_TRIGGER inode=32 block=14 window=2
+READ_AHEAD_DATA inode=32 block=15 slot=1
+READ_AHEAD_TRIGGER inode=32 block=15 window=2
+D08 PASS: 16 blocks, indirect boundary, EOF and file size
+$ 
+===== GUEST COMMAND: cache_stat =====
+cache_stat
+demand_lookups: 3113
+demand_lookup_hits: 3054
+demand_lookup_misses: 59
+demand_disk_reads: 59
+read_ahead_lookups: 70
+read_ahead_lookup_hits: 70
+read_ahead_lookup_misses: 0
+read_ahead_skips: 0
+read_ahead_disk_reads: 0
+total_lookups: 3183
+total_disk_reads: 59
+demand_hit_ratio: 98%
+read_ahead_hit_ratio: 100%
+$ 
+R08 C1 PASS: 31 triggers; 54 data events; 70 read-ahead lookups; 0 read-ahead disk reads
