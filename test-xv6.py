@@ -188,7 +188,13 @@ def test_crash():
     test_dorphan()
 
 def test_retest():
-    print("Test B04/D01/D02/D03/D04/D07/D08 on Linux")
+    ra = os.environ.get("RA", "1")
+    config = "C0" if ra == "0" else "C1"
+    source_sha = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], text=True).strip()
+    qemu_version = subprocess.check_output(
+        ["qemu-system-riscv64", "--version"], text=True).splitlines()[0]
+    print("Test B04/D01/D02/D03/D04/D07/D08", config, "on Linux")
     q = QEMU(True)
     tests = [
         ("rwtest", '^=== ALL TESTS PASSED ===', "B04 rwtest"),
@@ -207,6 +213,9 @@ def test_retest():
     finally:
         q.read()
         with open("retest-linux.log", "w") as f:
+            f.write("SOURCE_SHA=" + source_sha + "\\n")
+            f.write("CONFIG=" + config + " READ_AHEAD_ENABLED=" + ra + " CPUS=3\\n")
+            f.write("QEMU=" + qemu_version + "\\n")
             f.write(q.output)
         q.stop()
     print("Linux retest log saved: retest-linux.log")
