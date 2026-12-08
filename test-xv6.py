@@ -246,9 +246,9 @@ def test_r08():
 
     try:
         # Do not send the first command until xv6 has reached its shell.
-        q.monitor(r'^\\$ ', timeout=60)
+        q.monitor(r'^\$ ', timeout=60)
         q.cmd("cache_stat reset\n")
-        q.monitor(r'^\\$ ', timeout=60)
+        q.monitor(r'^\$ ', timeout=60)
         commands = [
             ("d04test", '^D04 PASS: 16 sequential blocks'),
             ("d07test", '^D07 PASS: EOF verified for all sizes'),
