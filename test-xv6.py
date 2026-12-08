@@ -230,19 +230,19 @@ def test_r08():
     ]
     try:
         for command, success in commands:
-            q.cmd(command + "\\n")
+            q.cmd(command + "\n")
             if success:
                 q.monitor(success, progress=success, timeout=180)
         q.read()
         log_path = "r08-" + config.lower() + ".log"
         with open(log_path, "w") as f:
-            f.write("CONFIG=" + config + " READ_AHEAD_ENABLED=" + ra + " CPUS=3 TRACE=1\\n")
+            f.write("CONFIG=" + config + " READ_AHEAD_ENABLED=" + ra + " CPUS=3 TRACE=1\n")
             f.write(q.output)
 
-        triggers = re.findall(r"^READ_AHEAD_TRIGGER .*window=(\\d+)$", q.output, re.M)
-        data_slots = re.findall(r"^READ_AHEAD_DATA .*slot=(\\d+)$", q.output, re.M)
-        lookup_match = re.search(r"^read_ahead_lookups: (\\d+)$", q.output, re.M)
-        disk_match = re.search(r"^read_ahead_disk_reads: (\\d+)$", q.output, re.M)
+        triggers = re.findall(r"^READ_AHEAD_TRIGGER .*window=(\d+)$", q.output, re.M)
+        data_slots = re.findall(r"^READ_AHEAD_DATA .*slot=(\d+)$", q.output, re.M)
+        lookup_match = re.search(r"^read_ahead_lookups: (\d+)$", q.output, re.M)
+        disk_match = re.search(r"^read_ahead_disk_reads: (\d+)$", q.output, re.M)
         if not lookup_match or not disk_match:
             raise RuntimeError("R08 counters missing from cache_stat output")
 
