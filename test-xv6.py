@@ -234,25 +234,31 @@ def test_r08():
         ["qemu-system-riscv64", "--version"], text=True).splitlines()[0]
     print("R08", config, "READ_AHEAD_ENABLED=" + ra, "CPUS=3", "TRACE=1")
     q = QEMU(True)
-    commands = [
-        ("cache_stat reset", None),
-        ("d04test", '^D04 PASS: 16 sequential blocks'),
-        ("d07test", '^D07 PASS: EOF verified for all sizes'),
-        ("d08test", '^D08 PASS: 16 blocks, indirect boundary, EOF and file size'),
-        ("cache_stat", '^read_ahead_hit_ratio:'),
-    ]
-    try:
-        for command, success in commands:
-            q.cmd(command + "\n")
-            if success:
-                q.monitor(success, progress=success, timeout=180)
+    log_path = "r08-" + config.lower() + ".log"
+
+    def save_r08_log():
         q.read()
-        log_path = "r08-" + config.lower() + ".log"
         with open(log_path, "w") as f:
             f.write("SOURCE_SHA=" + source_sha + "\n")
             f.write("CONFIG=" + config + " READ_AHEAD_ENABLED=" + ra + " CPUS=3 TRACE=1\n")
             f.write("QEMU=" + qemu_version + "\n")
             f.write(q.output)
+
+    try:
+        # Do not send the first command until xv6 has reached its shell.
+        q.monitor(r'^\\$ ', timeout=60)
+        q.cmd("cache_stat reset\n")
+        q.monitor(r'^\\$ ', timeout=60)
+        commands = [
+            ("d04test", '^D04 PASS: 16 sequential blocks'),
+            ("d07test", '^D07 PASS: EOF verified for all sizes'),
+            ("d08test", '^D08 PASS: 16 blocks, indirect boundary, EOF and file size'),
+            ("cache_stat", '^read_ahead_hit_ratio:'),
+        ]
+        for command, success in commands:
+            q.cmd(command + "\n")
+            q.monitor(success, progress=success, timeout=180)
+        save_r08_log()
 
         triggers = re.findall(r"^READ_AHEAD_TRIGGER .*window=(\d+)$", q.output, re.M)
         data_slots = re.findall(r"^READ_AHEAD_DATA .*slot=(\d+)$", q.output, re.M)
@@ -295,6 +301,7 @@ def test_r08():
               "read_ahead_disk_reads =", disk_reads)
         print("R08 log saved:", log_path)
     finally:
+        save_r08_log()
         q.stop()
 
 def test_usertests(test=""):
