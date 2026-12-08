@@ -10,14 +10,24 @@ jobs:
       - run: make fmt && git diff --exit-code
       - run: make kernel/kernel fs.img
       - run: ./test-xv6.py usertests
-      - name: Run B04/D01/D02/D03/D04/D07/D08 retests on Linux
-        run: ./test-xv6.py retest
-      - name: Upload Linux retest log
+      - name: Run B04/D01/D02/D03/D04/D07/D08 retests on Linux (C0)
+        run: |
+          make clean
+          RA=0 TRACE=0 CPUS=3 ./test-xv6.py retest
+          cp retest-linux.log retest-c0.log
+      - name: Run B04/D01/D02/D03/D04/D07/D08 retests on Linux (C1)
+        run: |
+          make clean
+          RA=1 TRACE=0 CPUS=3 ./test-xv6.py retest
+          cp retest-linux.log retest-c1.log
+      - name: Upload C0/C1 data retest logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: linux-b04-d01-d02-d03-d04-d07-d08-retest
-          path: retest-linux.log
+          name: b04-d01-d02-d03-d04-d07-d08-c0-c1-logs
+          path: |
+            retest-c0.log
+            retest-c1.log
           if-no-files-found: warn
       - name: R08 trace and counters (C0, read-ahead OFF)
         run: |
