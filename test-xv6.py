@@ -211,6 +211,62 @@ def test_retest():
         q.stop()
     print("Linux retest log saved: retest-linux.log")
 
+def test_r08():
+    ra = os.environ.get("RA", "1")
+    trace = os.environ.get("TRACE", "0")
+    if ra not in ("0", "1") or trace != "1":
+        print("R08 requires RA=0 or RA=1 and TRACE=1")
+        sys.exit(1)
+
+    config = "C0" if ra == "0" else "C1"
+    print("R08", config, "READ_AHEAD_ENABLED=" + ra, "CPUS=3", "TRACE=1")
+    q = QEMU(True)
+    commands = [
+        ("cache_stat reset", None),
+        ("d04test", '^D04 PASS: 16 sequential blocks'),
+        ("d07test", '^D07 PASS: EOF verified for all sizes'),
+        ("d08test", '^D08 PASS: 16 blocks, indirect boundary, EOF and file size'),
+        ("cache_stat", '^read_ahead_hit_ratio:'),
+    ]
+    try:
+        for command, success in commands:
+            q.cmd(command + "\\n")
+            if success:
+                q.monitor(success, progress=success, timeout=180)
+        q.read()
+        log_path = "r08-" + config.lower() + ".log"
+        with open(log_path, "w") as f:
+            f.write("CONFIG=" + config + " READ_AHEAD_ENABLED=" + ra + " CPUS=3 TRACE=1\\n")
+            f.write(q.output)
+
+        triggers = re.findall(r"^READ_AHEAD_TRIGGER .*window=(\\d+)$", q.output, re.M)
+        data_slots = re.findall(r"^READ_AHEAD_DATA .*slot=(\\d+)$", q.output, re.M)
+        lookup_match = re.search(r"^read_ahead_lookups: (\\d+)$", q.output, re.M)
+        disk_match = re.search(r"^read_ahead_disk_reads: (\\d+)$", q.output, re.M)
+        if not lookup_match or not disk_match:
+            raise RuntimeError("R08 counters missing from cache_stat output")
+
+        lookups = int(lookup_match.group(1))
+        disk_reads = int(disk_match.group(1))
+        if ra == "0":
+            if triggers or data_slots or lookups != 0 or disk_reads != 0:
+                raise RuntimeError("C0 must have zero read-ahead trace and counters")
+            print("R08 C0 PASS: 0 triggers, 0 read-ahead lookups, 0 read-ahead disk reads")
+        else:
+            if not triggers or lookups == 0:
+                raise RuntimeError("C1 did not activate read-ahead")
+            if any(int(window) > 2 for window in triggers):
+                raise RuntimeError("C1 trace reports a window larger than 2 blocks")
+            if any(int(slot) not in (1, 2) for slot in data_slots):
+                raise RuntimeError("C1 trace contains a data slot outside 1..2")
+            print("R08 C1 PASS:", len(triggers), "triggers;", len(data_slots),
+                  "data-block trace events; read_ahead_lookups =", lookups)
+        print("R08 counters: read_ahead_lookups =", lookups,
+              "read_ahead_disk_reads =", disk_reads)
+        print("R08 log saved:", log_path)
+    finally:
+        q.stop()
+
 def test_usertests(test=""):
     timeout = 600
     opt = ""
