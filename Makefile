@@ -81,7 +81,8 @@ CFLAGS += -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf
 CFLAGS += -I.
 # Read-ahead configuration: RA=0 (C0), RA=1 (C1)
 RA ?= 1
-CFLAGS += -DREAD_AHEAD_ENABLED=$(RA)
+TRACE ?= 0
+CFLAGS += -DREAD_AHEAD_ENABLED=$(RA) -DREAD_AHEAD_TRACE=$(TRACE)
 CFLAGS += $(shell $(CC) -fno-stack-protector -E -x c /dev/null >/dev/null 2>&1 && echo -fno-stack-protector)
 
 # Disable PIE when possible (for Ubuntu 16.10 toolchain)
