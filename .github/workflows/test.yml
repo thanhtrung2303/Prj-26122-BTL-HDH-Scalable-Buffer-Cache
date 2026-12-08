@@ -3,7 +3,7 @@ on: [push, pull_request]
 jobs:
   linux:
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-linux-gnu qemu-system-riscv clang-format bc
@@ -18,6 +18,23 @@ jobs:
         with:
           name: linux-b04-d01-d02-d03-d04-d07-d08-retest
           path: retest-linux.log
+          if-no-files-found: warn
+      - name: R08 trace and counters (C0, read-ahead OFF)
+        run: |
+          make clean
+          RA=0 TRACE=1 CPUS=3 ./test-xv6.py r08
+      - name: R08 trace and counters (C1, read-ahead ON)
+        run: |
+          make clean
+          RA=1 TRACE=1 CPUS=3 ./test-xv6.py r08
+      - name: Upload R08 C0/C1 trace logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r08-c0-c1-trace-and-counters
+          path: |
+            r08-c0.log
+            r08-c1.log
           if-no-files-found: warn
       - run: ./test-xv6.py crash
 
