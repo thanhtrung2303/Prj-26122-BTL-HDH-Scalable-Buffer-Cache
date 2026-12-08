@@ -188,26 +188,27 @@ def test_crash():
     test_dorphan()
 
 def test_retest():
-    print("Test D03/D04/D07/D08 on Linux")
+    print("Test B04/D01/D02/D03/D04/D07/D08 on Linux")
     q = QEMU(True)
     tests = [
-        ("d03test", '^D03 PASS: all tests', '^D03 PASS'),
-        ("d04test", '^D04 PASS:', '^D04 PASS'),
-        ("d07test", '^D07 PASS: EOF verified', '^D07 PASS'),
-        ("d08test", '^D08 PASS: 16 blocks', '^D08 PASS'),
+        ("rwtest", '^=== ALL TESTS PASSED ===', "B04 rwtest"),
+        ("cachecheck", '^CACHECHECK PASSED$', "D01/D02 cachecheck"),
+        ("d03test", '^D03 PASS: all tests', "D03 (20 rounds per scenario)"),
+        ("d04test", '^D04 PASS:', "D04 sequential read"),
+        ("d07test", '^D07 PASS: EOF verified', "D07 EOF boundaries"),
+        ("d08test", '^D08 PASS: 16 blocks', "D08 direct/indirect"),
     ]
-    for command, success, progress in tests:
-        print("Run", command)
-        q.cmd(command + "\n")
-        q.monitor(success, progress=progress, timeout=120)
-    q.read()
-    with open("retest-linux.log", "w") as f:
-        f.write(q.output)
-    q.stop()
-    print("D03 PASS")
-    print("D04 PASS")
-    print("D07 PASS")
-    print("D08 PASS")
+    try:
+        for command, success, label in tests:
+            print("Run", command, "=>", label)
+            q.cmd(command + "\\n")
+            q.monitor(success, progress=success, timeout=180)
+            print("PASS:", label)
+    finally:
+        q.read()
+        with open("retest-linux.log", "w") as f:
+            f.write(q.output)
+        q.stop()
     print("Linux retest log saved: retest-linux.log")
 
 def test_usertests(test=""):
