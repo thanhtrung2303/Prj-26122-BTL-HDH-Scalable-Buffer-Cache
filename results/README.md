@@ -1,5 +1,16 @@
 # Kết quả và log
 
+## Minh chứng tuần 7
+
+| Nội dung | Kết quả | Log và số liệu |
+|---|---|---|
+| Stock, kernel, stress và P01/P04 | 30 lượt stress ở mỗi mức 1 và 4 CPU; 40 mẫu benchmark 4 CPU | [Bảng của Quang](week07/cpus4/quang/summary.md) |
+| P02 đọc tuần tự | 5 mẫu mỗi cấu hình. Trung vị C0/C1 là 96/137 tick; tổng lượt đọc đĩa đều là 19.598/mẫu | [Bảng của Trung và 10 raw log](p02/p02_summary.md) |
+| Self-test và tài nguyên | C0/C1 đều có delta trang và inode bằng 0 trong workload tạo–ghi–xóa file của week7check | [Snapshot trước/sau](week07/cpus4/week7_summary.md) |
+| Kiểm thử dữ liệu và R08 | B04, D01–D04, D07, D08 đều PASS trên C0/C1. R08 ghi 0 lần kích hoạt ở C0 và 31 ở C1, tối đa 2 block dữ liệu/lần | [Log và ảnh của Hải](week07/cpus4/hai/README.md) |
+
+## Số liệu các tuần trước
+
 Kết quả đọc đồng thời và tranh chấp khóa của Quang ở [P01/P04 tuần 6](integration/week06-quang/summary.md).
 
 Gợi ý tổ chức theo lần đo: results/<ngay>-<ten-test>/ với log và ghi chú.
