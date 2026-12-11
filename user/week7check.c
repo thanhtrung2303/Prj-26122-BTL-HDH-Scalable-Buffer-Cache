@@ -84,10 +84,11 @@ resources_suite(void)
   // The runner boots a fresh image. All three fixtures must start absent.
   for (int i = 0; i < count; i++)
     check(stat(cases[i].file, &st) < 0, "resources-suite dirty fixture");
-  check(sync() == 0 && testresources(before) == 0 &&
-          before[0] > 0 && before[1] > 0, "resources-suite initial snapshot");
-  printf("resources-suite before free_pages=%d free_inodes=%d\n",
-         before[0], before[1]);
+  check(sync() == 0 && testresources(before) == 0 && before[0] > 0 &&
+          before[1] > 0,
+        "resources-suite initial snapshot");
+  printf("resources-suite before free_pages=%d free_inodes=%d\n", before[0],
+         before[1]);
   for (int i = 0; i < count; i++) {
     int status = -1;
     int pid = fork();
@@ -106,11 +107,14 @@ resources_suite(void)
     if (!passed)
       ok = 0;
   }
-  check(sync() == 0 && testresources(after) == 0, "resources-suite final snapshot");
-  printf("resources-suite after free_pages=%d free_inodes=%d\n", after[0], after[1]);
+  check(sync() == 0 && testresources(after) == 0,
+        "resources-suite final snapshot");
+  printf("resources-suite after free_pages=%d free_inodes=%d\n", after[0],
+         after[1]);
   printf("resources-suite delta free_pages=%d free_inodes=%d\n",
          after[0] - before[0], after[1] - before[1]);
-  check(ok && before[0] == after[0] && before[1] == after[1], "resources-suite");
+  check(ok && before[0] == after[0] && before[1] == after[1],
+        "resources-suite");
   printf("PASS resources-suite\n");
 }
 
