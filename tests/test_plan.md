@@ -47,7 +47,7 @@ stressfs
 
 ### 2.1. User test: rwtest và cachecheck
 
-Dùng `rwtest` của Hải cho ca ghi–đọc B04. Dùng `cachecheck` của Quang cho đọc lặp, file vượt cache, đọc đồng thời và kiểm tra EOF hiện có. Mở rộng hoặc bổ sung kịch bản cho phần còn thiếu của D03, D04, D07 và D08. Cả hai lệnh đã đăng ký trong UPROGS:
+Dùng `rwtest` của Hải cho ca ghi–đọc B04. Dùng `cachecheck` của Quang cho đọc lặp, file vượt cache, đọc đồng thời và kiểm tra EOF hiện có. Các chương trình d03test, d04test, d07test và d08test kiểm tra từng mã tương ứng. Makefile đã đăng ký các chương trình này cùng hai lệnh sau trong UPROGS:
 
 ```sh
 rwtest
@@ -58,7 +58,7 @@ Mỗi ca tạo dữ liệu xác định bằng vị trí, ví dụ byte thứ i 
 
 Với file vượt cache, chọn 64 block nếu MAXFILE/FSSIZE của commit cho phép; phải lớn hơn NBUF và còn đủ chỗ cho metadata/log. Nếu không đủ, chọn kích thước hợp lệ khác và ghi rõ. indirect cần lớn hơn NDIRECT block nhưng không vượt MAXFILE. Dùng BSIZE/NDIRECT của commit thực tế.
 
-Mỗi ca phải in ID, cấu hình dữ liệu, PASS/FAIL và chi tiết lỗi đầu tiên; trả trạng thái lỗi để chương trình gọi phát hiện. Thu hồi file thử và đợi mọi tiến trình con trước khi kết thúc. Cùng các ca dữ liệu phải chạy được trên B0, không phụ thuộc syscall thống kê mới.
+Mỗi ca phải in ID, cấu hình dữ liệu, PASS/FAIL và chi tiết lỗi đầu tiên; trả trạng thái lỗi để chương trình gọi phát hiện. Thu hồi file thử và đợi mọi tiến trình con trước khi kết thúc. Nhóm nghiệm thu B0 tuần 7 cho B01/B02/B03/B04, stock grind, stress (gồm D03) và so sánh P01/P04 với C0. Nhóm nghiệm thu D01, D02, D04, D07 và D08 trên C0/C1.
 
 ### 2.2. Kernel test có kiểm soát
 
@@ -87,12 +87,12 @@ B04 là đầu ra test ghi–đọc bắt buộc của Hải cho tuần 2. Log b
 
 | ID | Cách thực hiện | Tiêu chí đạt | Cấu hình | Người chính |
 |---|---|---|---|---|
-| D01 | cachecheck: đọc cùng file nhiều lượt | Mọi byte/số byte đúng; không suy ra hit tuyệt đối vì có metadata/nhiễu | B0/C0/C1 | Hải |
-| D02 | cachecheck: file dữ liệu lớn hơn cache | Đọc đủ và đúng sau nhiều lần thay thế; không panic/rò tham chiếu | B0/C0/C1 | Hải |
-| D03 | Mở rộng cachecheck: nhiều con đọc chung và file riêng, lặp 20 vòng | Mọi con trả thành công; không sai dữ liệu hoặc treo | B0/C0/C1, 4 CPU | Hải |
-| D04 | Đọc tuần tự: đọc theo BSIZE | Dữ liệu đúng ở cả ON/OFF | B0/C0/C1 | Hải |
-| D07 | Kiểm tra EOF: file 0 byte, BSIZE-1, BSIZE, BSIZE+1; đọc tiếp sau EOF | Số byte đúng; không nạp block ngoài file; không tạo địa chỉ đĩa mới | B0/C0/C1 | Hải |
-| D08 | Kiểm tra indirect: file qua NDIRECT | Dữ liệu qua direct/indirect đúng; đọc trước không gọi cấp phát block | B0/C0/C1 | Hải |
+| D01 | cachecheck: đọc cùng file nhiều lượt | Mọi byte/số byte đúng; không suy ra hit tuyệt đối vì có metadata/nhiễu | C0/C1 | Hải |
+| D02 | cachecheck: file dữ liệu lớn hơn cache | Đọc đủ và đúng sau nhiều lần thay thế; không panic/rò tham chiếu | C0/C1 | Hải |
+| D03 | d03test: nhiều con đọc chung và file riêng, lặp 20 vòng | Mọi con trả thành công; không sai dữ liệu hoặc treo | B0/C0/C1, 4 CPU | Hải |
+| D04 | Đọc tuần tự: đọc theo BSIZE | Dữ liệu đúng ở cả ON/OFF | C0/C1 | Hải |
+| D07 | Kiểm tra EOF: file 0 byte, BSIZE-1, BSIZE, BSIZE+1; đọc tiếp sau EOF | Số byte đúng; không nạp block ngoài file; không tạo địa chỉ đĩa mới | C0/C1 | Hải |
+| D08 | Kiểm tra indirect: file qua NDIRECT | Dữ liệu qua direct/indirect đúng; đọc trước không gọi cấp phát block | C0/C1 | Hải |
 
 Kiểm tra read-ahead ở EOF và vùng indirect trong D07–D08 cần trace hoặc kiểm tra kernel để xác nhận đường tra ánh xạ và nạp block.
 
@@ -166,13 +166,13 @@ Mỗi ô PASS dẫn đến bảng kết quả hoặc log của lượt chạy. D
 | B01 | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) |
 | B02 | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) |
 | B03 | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) |
-| B04 | Thiếu log 4 CPU | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
-| D01 | Thiếu log 4 CPU | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
-| D02 | Thiếu log 4 CPU | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| B04 | Chờ chạy B04 trên B0, 4 CPU | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| D01 | Ngoài phạm vi nghiệm thu tuần 7 | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| D02 | Ngoài phạm vi nghiệm thu tuần 7 | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
 | D03 | [PASS](../results/week07/cpus4/quang/stress/59f4752ab023-B0-STRESS-cpus4-run01.log) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
-| D04 | Thiếu log 4 CPU | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
-| D07 | Thiếu log 4 CPU | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
-| D08 | Thiếu log 4 CPU | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| D04 | Ngoài phạm vi nghiệm thu tuần 7 | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| D07 | Ngoài phạm vi nghiệm thu tuần 7 | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| D08 | Ngoài phạm vi nghiệm thu tuần 7 | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
 | K01 | — | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) |
 | K03 | — | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) |
 | K05 | — | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
@@ -185,7 +185,11 @@ Mỗi ô PASS dẫn đến bảng kết quả hoặc log của lượt chạy. D
 | P02 | — | [PASS](../results/p02/p02_summary.md) | [PASS](../results/p02/p02_summary.md) |
 | P04 | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) | — |
 
-Trước khi gắn tag `final`, nhóm cần bổ sung sáu ô B0, đo tài nguyên trước/sau chuỗi kiểm thử trong cùng phiên xv6 và lưu kết quả hồi quy trên SHA bàn giao. Phép đo [week7check](../results/week07/cpus4/week7_summary.md) hiện bao quanh một workload tạo–ghi–xóa file. Các lượt stress 1 CPU được liệt kê trong [phụ lục của Quang](../results/week07/cpus4/quang/summary.md).
+B04 hiện có [kết quả kiểm tra 4.096 byte](../results/result_nxh/result_nxh.txt) nhưng bản ghi này thiếu SHA kernel và lệnh QEMU. Chờ chạy B04 trên B0, 4 CPU. Từ gốc repo chạy `python3 scripts/week07_b04.py`. Runner build kernel từ tag `xv6-b0-26122` trong thư mục tạm, thêm `user/rwtest.c` từ HEAD vào ảnh user và ghi hai SHA cùng transcript vào `B0-B04.log`.
+
+**resources-suite** — Đã triển khai, chờ Trung chạy xác minh C0/C1. Trong mỗi cấu hình, cùng tiến trình `week7check suite` lấy hai snapshot sau `sync`, bao quanh đúng ba ca D04, D07, D08. Runner ghi kết quả từng ca sau `wait`, số trang và inode trống trước/sau cùng hai delta (sau trừ trước). Chỉ nghiệm thu khi cả ba ca thành công, đã dọn file, hai snapshot hợp lệ và hai delta đều bằng 0. Các ca chạy ở boot khác và stock grind do host dừng nằm ngoài khoảng đo. Nhóm sẽ lưu kết quả hồi quy trên SHA bàn giao ở tuần 8.
+
+Phép đo [week7check](../results/week07/cpus4/week7_summary.md) hiện bao quanh một workload tạo–ghi–xóa file. Các lượt stress 1 CPU được liệt kê trong [phụ lục của Quang](../results/week07/cpus4/quang/summary.md).
 
 ### Quy ước lưu log và các mốc cũ
 

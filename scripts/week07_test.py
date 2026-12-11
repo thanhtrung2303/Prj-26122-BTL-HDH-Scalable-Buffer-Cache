@@ -42,6 +42,7 @@ SELF = [
     ("week7check", 60, {"cachestat": ["PASS cachestat invalid pointer"],
                         "cachereset": ["PASS cachereset all nine counters zero"],
                         "resources": ["PASS resources"]}),
+    ("week7check suite", 90, {"resources-suite": ["PASS resources-suite"]}),
 ]
 
 
@@ -220,7 +221,7 @@ def main():
                 path = buildlog
                 result = dict.fromkeys(cases, "CHƯA CHẠY")
                 if built:
-                    path = run / f"{label}-{cmd or 'boot'}.log"
+                    path = run / f"{label}-{cmd.replace(' ', '-') or 'boot'}.log"
                     with path.open("x") as log:
                         log.write(header + f"guest={cmd or '(boot)'}\n")
                         try:

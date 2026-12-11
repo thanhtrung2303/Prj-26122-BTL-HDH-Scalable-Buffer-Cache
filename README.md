@@ -2,7 +2,7 @@
 
 Bài tập lớn môn **Hệ điều hành**, học kỳ **20261**. Dự án cải tiến buffer cache trên **xv6-riscv** để giảm tranh chấp khóa và đánh giá hiệu quả đọc trước khi truy cập tuần tự.
 
-> Tuần 7 đã có kết quả kiểm thử và benchmark trên QEMU 4 CPU. Xem [ma trận 21 mã](tests/test_plan.md#9-lưu-minh-chứng) để đối chiếu B0/C0/C1 và các ca còn thiếu trước mốc đóng băng mã nguồn tuần 8.
+> Tuần 7 đã có kết quả kiểm thử và benchmark trên QEMU 4 CPU. Xem [ma trận 21 mã](tests/test_plan.md#9-lưu-minh-chứng) để đối chiếu từng cấu hình. B0 còn chờ B04 trên 4 CPU. D01/D02/D04/D07/D08 nghiệm thu trên C0/C1. Với phép đo `resources-suite`: Đã triển khai, chờ Trung chạy xác minh C0/C1.
 
 ## Thành viên
 

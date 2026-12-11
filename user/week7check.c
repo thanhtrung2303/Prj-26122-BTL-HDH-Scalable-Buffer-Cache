@@ -1,5 +1,6 @@
 #include "kernel/types.h"
 #include "kernel/fcntl.h"
+#include "kernel/stat.h"
 #include "kernel/cache_stats.h"
 #include "user/user.h"
 
@@ -64,9 +65,63 @@ resources(void)
   printf("PASS resources\n");
 }
 
-int
-main(void)
+static void
+resources_suite(void)
 {
+  static const struct {
+    char *name;
+    char *file;
+  } cases[] = {
+    {"d04test", "d04data"},
+    {"d07test", "d07data"},
+    {"d08test", "d08data"},
+  };
+  int before[2], after[2];
+  int ok = 1;
+  struct stat st;
+  const int count = sizeof(cases) / sizeof(cases[0]);
+
+  // The runner boots a fresh image. All three fixtures must start absent.
+  for (int i = 0; i < count; i++)
+    check(stat(cases[i].file, &st) < 0, "resources-suite dirty fixture");
+  check(sync() == 0 && testresources(before) == 0 &&
+          before[0] > 0 && before[1] > 0, "resources-suite initial snapshot");
+  printf("resources-suite before free_pages=%d free_inodes=%d\n",
+         before[0], before[1]);
+  for (int i = 0; i < count; i++) {
+    int status = -1;
+    int pid = fork();
+    if (pid == 0) {
+      char *args[] = {cases[i].name, 0};
+      exec(args[0], args);
+      exit(1);
+    }
+    int passed = pid > 0 && wait(&status) == pid && status == 0;
+    if (stat(cases[i].file, &st) == 0) {
+      passed = 0;
+      check(unlink(cases[i].file) == 0, "resources-suite cleanup");
+    }
+    printf("resources-suite case=%s exit=%d %s\n", cases[i].name, status,
+           passed ? "PASS" : "FAIL");
+    if (!passed)
+      ok = 0;
+  }
+  check(sync() == 0 && testresources(after) == 0, "resources-suite final snapshot");
+  printf("resources-suite after free_pages=%d free_inodes=%d\n", after[0], after[1]);
+  printf("resources-suite delta free_pages=%d free_inodes=%d\n",
+         after[0] - before[0], after[1] - before[1]);
+  check(ok && before[0] == after[0] && before[1] == after[1], "resources-suite");
+  printf("PASS resources-suite\n");
+}
+
+int
+main(int argc, char **argv)
+{
+  if (argc == 2 && strcmp(argv[1], "suite") == 0) {
+    resources_suite();
+    exit(0);
+  }
+  check(argc == 1, "unexpected week7check argument");
   stats();
   resources();
   exit(0);

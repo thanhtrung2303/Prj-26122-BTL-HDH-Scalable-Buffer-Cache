@@ -7,6 +7,9 @@
 | Stock, kernel, stress và P01/P04 | 30 lượt stress ở mỗi mức 1 và 4 CPU; 40 mẫu benchmark 4 CPU | [Bảng của Quang](week07/cpus4/quang/summary.md) |
 | P02 đọc tuần tự | 5 mẫu mỗi cấu hình. Trung vị C0/C1 là 96/137 tick; tổng lượt đọc đĩa đều là 19.598/mẫu | [Bảng của Trung và 10 raw log](p02/p02_summary.md) |
 | Self-test và tài nguyên | C0/C1 đều có delta trang và inode bằng 0 trong workload tạo–ghi–xóa file của week7check | [Snapshot trước/sau](week07/cpus4/week7_summary.md) |
+| B04 trên kernel nền | Chờ chạy B04 trên B0, 4 CPU | [Runner B04](../scripts/week07_b04.py) |
+| D03 trên B0 | Đọc chung và file riêng, 20 vòng ở 4 CPU | [Raw log stress](week07/cpus4/quang/stress/59f4752ab023-B0-STRESS-cpus4-run01.log) |
+| resources-suite | Đã triển khai, chờ Trung chạy xác minh C0/C1 | [Phạm vi và tiêu chí](../tests/test_plan.md#9-lưu-minh-chứng) |
 | Kiểm thử dữ liệu và R08 | B04, D01–D04, D07, D08 đều PASS trên C0/C1. R08 ghi 0 lần kích hoạt ở C0 và 31 ở C1, tối đa 2 block dữ liệu/lần | [Log và ảnh của Hải](week07/cpus4/hai/README.md) |
 
 ## Số liệu các tuần trước
