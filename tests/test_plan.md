@@ -12,7 +12,7 @@
 | C0 | Hash bucket + LRU + thống kê; READ_AHEAD_ENABLED=0 |
 | C1 | Cùng implementation với C0; READ_AHEAD_ENABLED=1, READ_AHEAD_BLOCKS=2 |
 
-Giữ NBUF=30, NB_BUCKET=13 ở C0/C1; ghi CPUS, FSSIZE và phiên bản công cụ. Chạy regression với CPUS=1 và CPUS=3; ca tranh chấp chạy ít nhất CPUS=3. Dùng bộ dữ liệu và ảnh đĩa đầu vào tương đương giữa các lượt.
+Giữ NBUF=30, NB_BUCKET=13 ở C0/C1; ghi CPUS, FSSIZE và phiên bản công cụ. Chạy regression với CPUS=1 và CPUS=4; ca tranh chấp chạy ít nhất CPUS=4. Dùng bộ dữ liệu và ảnh đĩa đầu vào tương đương giữa các lượt.
 
 Lệnh môi trường hiện có, chạy từ thư mục repo:
 
@@ -29,7 +29,7 @@ Ghi đúng compiler thực sự dùng nếu tool prefix khác. Sau khi đổi c�
 
 ```sh
 make clean
-make qemu CPUS=3
+make qemu CPUS=4
 ```
 
 Không chạy make clean để xóa ảnh đĩa chứa dữ liệu chưa lưu. Tạo dữ liệu thử có thể tái tạo trong mỗi lượt hoặc dùng bản sao ảnh đầu vào được chuẩn bị trước. Không thay ảnh đĩa đang được QEMU sử dụng.
@@ -47,7 +47,7 @@ stressfs
 
 ### 2.1. User test: rwtest và cachecheck
 
-Dùng `rwtest` của Hải cho ca ghi–đọc B04. Dùng `cachecheck` của Quang cho đọc lặp, file vượt cache, đọc đồng thời và kiểm tra EOF hiện có. Mở rộng hoặc bổ sung kịch bản cho phần còn thiếu của D03, D04, D07 và D08. Cả hai lệnh đã đăng ký trong UPROGS:
+Dùng `rwtest` của Hải cho ca ghi–đọc B04. Dùng `cachecheck` của Quang cho đọc lặp, file vượt cache, đọc đồng thời và kiểm tra EOF hiện có. Các chương trình d03test, d04test, d07test và d08test kiểm tra từng mã tương ứng. Makefile đã đăng ký các chương trình này cùng hai lệnh sau trong UPROGS:
 
 ```sh
 rwtest
@@ -58,7 +58,7 @@ Mỗi ca tạo dữ liệu xác định bằng vị trí, ví dụ byte thứ i 
 
 Với file vượt cache, chọn 64 block nếu MAXFILE/FSSIZE của commit cho phép; phải lớn hơn NBUF và còn đủ chỗ cho metadata/log. Nếu không đủ, chọn kích thước hợp lệ khác và ghi rõ. indirect cần lớn hơn NDIRECT block nhưng không vượt MAXFILE. Dùng BSIZE/NDIRECT của commit thực tế.
 
-Mỗi ca phải in ID, cấu hình dữ liệu, PASS/FAIL và chi tiết lỗi đầu tiên; trả trạng thái lỗi để chương trình gọi phát hiện. Thu hồi file thử và đợi mọi tiến trình con trước khi kết thúc. Cùng các ca dữ liệu phải chạy được trên B0, không phụ thuộc syscall thống kê mới.
+Mỗi ca phải in ID, cấu hình dữ liệu, PASS/FAIL và chi tiết lỗi đầu tiên; trả trạng thái lỗi để chương trình gọi phát hiện. Thu hồi file thử và đợi mọi tiến trình con trước khi kết thúc. Nhóm nghiệm thu B0 tuần 7 cho B01/B02/B03/B04, stock grind, stress (gồm D03) và so sánh P01/P04 với C0. Nhóm nghiệm thu D01, D02, D04, D07 và D08 trên C0/C1.
 
 ### 2.2. Kernel test có kiểm soát
 
@@ -76,9 +76,9 @@ Trung phụ trách cache_stat và syscall theo integration.md. Đối với số
 
 | ID | Cách thực hiện | Tiêu chí đạt | Cấu hình | Người chính | Minh chứng |
 |---|---|---|---|---|---|
-| B01 | Build sạch, boot đến shell với 1 và 3 CPU | Build không lỗi, shell nhận lệnh, ghi đủ môi trường/SHA | B0/C0/C1 | Cả nhóm trên máy mình | Build + boot log riêng từng người |
-| B02 | Chạy usertests đến kết thúc | Có ALL TESTS PASSED; mọi lỗi được đối chiếu test thay vì bỏ qua tùy ý | B0/C0/C1, 1/3 CPU | Quang | Raw log, kết quả tổng hợp |
-| B03 | Chạy stressfs | Hoàn tất, trở lại shell, không panic/treo | B0/C0/C1, 3 CPU | Quang | Raw log; không coi đây là test so sánh nội dung |
+| B01 | Build sạch, boot đến shell với 1 và 4 CPU | Build không lỗi, shell nhận lệnh, ghi đủ môi trường/SHA | B0/C0/C1 | Cả nhóm trên máy mình | Build + boot log riêng từng người |
+| B02 | Chạy usertests đến kết thúc | Có ALL TESTS PASSED; mọi lỗi được đối chiếu test thay vì bỏ qua tùy ý | B0/C0/C1, 1/4 CPU | Quang | Raw log, kết quả tổng hợp |
+| B03 | Chạy stressfs | Hoàn tất, trở lại shell, không panic/treo | B0/C0/C1, 4 CPU | Quang | Raw log; không coi đây là test so sánh nội dung |
 | B04 | rwtest: ghi–đọc 4.096 byte | Ghi, đóng/mở lại, đọc và so sánh toàn bộ dữ liệu; EOF đúng | B0/C0/C1 | Hải | Source, đăng ký UPROGS, log |
 
 B04 là đầu ra test ghi–đọc bắt buộc của Hải cho tuần 2. Log baseline của Quang không thay thế log chạy test mới này.
@@ -87,18 +87,18 @@ B04 là đầu ra test ghi–đọc bắt buộc của Hải cho tuần 2. Log b
 
 | ID | Cách thực hiện | Tiêu chí đạt | Cấu hình | Người chính |
 |---|---|---|---|---|
-| D01 | cachecheck: đọc cùng file nhiều lượt | Mọi byte/số byte đúng; không suy ra hit tuyệt đối vì có metadata/nhiễu | B0/C0/C1 | Hải |
-| D02 | cachecheck: file dữ liệu lớn hơn cache | Đọc đủ và đúng sau nhiều lần thay thế; không panic/rò tham chiếu | B0/C0/C1 | Hải |
-| D03 | Mở rộng cachecheck: nhiều con đọc chung và file riêng, lặp 20 vòng | Mọi con trả thành công; không sai dữ liệu hoặc treo | B0/C0/C1, 3 CPU | Hải |
-| D04 | Đọc tuần tự: đọc theo BSIZE | Dữ liệu đúng ở cả ON/OFF | B0/C0/C1 | Hải |
-| D07 | Kiểm tra EOF: file 0 byte, BSIZE-1, BSIZE, BSIZE+1; đọc tiếp sau EOF | Số byte đúng; không nạp block ngoài file; không tạo địa chỉ đĩa mới | B0/C0/C1 | Hải |
-| D08 | Kiểm tra indirect: file qua NDIRECT | Dữ liệu qua direct/indirect đúng; đọc trước không gọi cấp phát block | B0/C0/C1 | Hải |
+| D01 | cachecheck: đọc cùng file nhiều lượt | Mọi byte/số byte đúng; không suy ra hit tuyệt đối vì có metadata/nhiễu | C0/C1 | Hải |
+| D02 | cachecheck: file dữ liệu lớn hơn cache | Đọc đủ và đúng sau nhiều lần thay thế; không panic/rò tham chiếu | C0/C1 | Hải |
+| D03 | d03test: nhiều con đọc chung và file riêng, lặp 20 vòng | Mọi con trả thành công; không sai dữ liệu hoặc treo | B0/C0/C1, 4 CPU | Hải |
+| D04 | Đọc tuần tự: đọc theo BSIZE | Dữ liệu đúng ở cả ON/OFF | C0/C1 | Hải |
+| D07 | Kiểm tra EOF: file 0 byte, BSIZE-1, BSIZE, BSIZE+1; đọc tiếp sau EOF | Số byte đúng; không nạp block ngoài file; không tạo địa chỉ đĩa mới | C0/C1 | Hải |
+| D08 | Kiểm tra indirect: file qua NDIRECT | Dữ liệu qua direct/indirect đúng; đọc trước không gọi cấp phát block | C0/C1 | Hải |
 
 Kiểm tra read-ahead ở EOF và vùng indirect trong D07–D08 cần trace hoặc kiểm tra kernel để xác nhận đường tra ánh xạ và nạp block.
 
 ## 5. Hash bucket, đồng bộ và LRU
 
-Các ca dưới là kernel test có kiểm soát, chạy C0 và C1, CPUS=3.
+Các ca dưới là kernel test có kiểm soát, chạy C0 và C1, CPUS=4.
 
 | ID | Cách thực hiện | Tiêu chí đạt | Người chính |
 |---|---|---|---|
@@ -141,13 +141,13 @@ Quang chạy workload, Trung tổng hợp thống kê, Hải kiểm tra dữ li�
 
 | ID | So sánh | Cách chạy | Số liệu |
 |---|---|---|---|
-| P01 | B0 với C0 | Cùng workload concurrent, cùng 1/3 CPU và dữ liệu | Thời gian, throughput (MiB/s hoặc thao tác/giây), tính đúng dữ liệu, số CPU; không dùng chênh lệch thời gian đơn lẻ để khẳng định giảm contention |
+| P01 | B0 với C0 | Cùng workload concurrent, cùng 4 CPU và dữ liệu | Thời gian, throughput (MiB/s hoặc thao tác/giây), tính đúng dữ liệu, số CPU; không dùng chênh lệch thời gian đơn lẻ để khẳng định giảm contention |
 | P02 | C0 với C1 | Đọc tuần tự cùng file vượt cache | Thời gian, throughput đọc (MiB/s), demand/RA/total disk_reads, lookup hit/miss/skip |
 | P04 | Khóa cache ở B0/C0 | Bản đo riêng có instrumentation thử lấy khóa thất bại cho khóa cache | Tổng số vòng thử lấy khóa thất bại và số lần acquire, ghi riêng bucket/eviction/lru_clock |
 
 Đo thời gian bằng uptime theo tick ở test user hoặc đồng hồ host của harness; ghi phương pháp và đơn vị, không gọi tick là millisecond nếu chưa xác định chu kỳ timer của commit. Nếu fixture quá ngắn, tăng số vòng để tránh độ phân giải tick chi phối.
 
-P04 là công cụ đo cần bổ sung ở bản thử nghiệm, không nằm trong chín bộ đếm cache hiện tại. Nếu instrument spinlock, áp dụng cùng cách cho B0/C0, snapshot ngoài vùng giữ khóa và báo overhead. Không claim contention giảm khi chưa có số đo tương ứng. Báo thêm chi phí khóa đồng hồ toàn cục và miss khóa toàn bộ bucket.
+P04 dùng công cụ đo riêng ở bản thử nghiệm, không nằm trong chín bộ đếm cache hiện tại. Nếu instrument spinlock, áp dụng cùng cách cho B0/C0, snapshot ngoài vùng giữ khóa và báo overhead. Không claim contention giảm khi chưa có số đo tương ứng. Báo thêm chi phí khóa đồng hồ toàn cục và miss khóa toàn bộ bucket.
 
 Reset thống kê không làm cache lạnh. Tách lượt cold-cache (boot lại, chuẩn bị đầu vào như nhau) và warm-cache (chạy trước một lượt, ghi rõ). User program/shell tạo thêm I/O; thống kê là toàn hệ thống. Không khẳng định RA đồng bộ tăng tốc nếu tổng thời gian không cải thiện.
 
@@ -156,6 +156,43 @@ Không đặt ngưỡng cải thiện phần trăm khi chưa có yêu cầu gi�
 Demo gồm P04 (tranh chấp khóa trước/sau, B0/C0) và P02 (tốc độ đọc tuần tự khi tắt/bật read-ahead, C0/C1). P01 cung cấp kết quả throughput khi chạy đồng thời.
 
 ## 9. Lưu minh chứng
+
+### Trạng thái nghiệm thu tuần 7 trên 4 CPU
+
+Mỗi ô PASS dẫn đến bảng kết quả hoặc log của lượt chạy. Dấu “—” chỉ cấu hình ngoài phạm vi của mã. SHA trong từng bộ log là SHA được đo. Mốc tích hợp gồm các kết quả này là `1ca745e`.
+
+| Mã | B0 | C0 | C1 |
+|---|---|---|---|
+| B01 | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) |
+| B02 | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) |
+| B03 | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) |
+| B04 | [PASS](../results/week07/cpus4/b04-b0-20261211-211440-t2_8bk54/B0-B04.log) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| D01 | Ngoài phạm vi nghiệm thu tuần 7 | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| D02 | Ngoài phạm vi nghiệm thu tuần 7 | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| D03 | [PASS](../results/week07/cpus4/quang/stress/59f4752ab023-B0-STRESS-cpus4-run01.log) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| D04 | Ngoài phạm vi nghiệm thu tuần 7 | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| D07 | Ngoài phạm vi nghiệm thu tuần 7 | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| D08 | Ngoài phạm vi nghiệm thu tuần 7 | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| K01 | — | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) |
+| K03 | — | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) |
+| K05 | — | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| K06 | — | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| K07 | — | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| K09 | — | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) |
+| R08 | — | [PASS](../results/week07/cpus4/hai/r08-20261208-104009-4mqqc90b/summary.md) | [PASS](../results/week07/cpus4/hai/r08-20261208-104009-4mqqc90b/summary.md) |
+| S02 | — | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) | [PASS](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) |
+| P01 | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) | — |
+| P02 | — | [PASS](../results/p02/p02_summary.md) | [PASS](../results/p02/p02_summary.md) |
+| P04 | [PASS](../results/week07/cpus4/quang/summary.md) | [PASS](../results/week07/cpus4/quang/summary.md) | — |
+
+B04 hiện có [kết quả kiểm tra 4.096 byte](../results/result_nxh/result_nxh.txt) nhưng bản ghi này thiếu SHA kernel và lệnh QEMU. Lượt [B04 trên B0 ngày 11/12](../results/week07/cpus4/b04-b0-20261211-211440-t2_8bk54/B0-B04.log) xác nhận kernel nền `59f4752`, nguồn rwtest `b27fdad`, QEMU 4 CPU và 4.096 byte khớp. Từ gốc repo chạy `python3 scripts/week07_b04.py`. Runner build kernel từ tag `xv6-b0-26122` trong thư mục tạm, thêm `user/rwtest.c` từ HEAD vào ảnh user và ghi hai SHA cùng transcript vào `B0-B04.log`.
+
+**resources-suite** — Trung đã xác minh PASS trên Ubuntu tại `b27fdad`. Số trang trống trước/sau là 32532/32532 ở [C0](../results/week07/cpus4/run-20261211-210450-dclxob5t/C0-self1-week7check-suite.log) và 32531/32531 ở [C1](../results/week07/cpus4/run-20261211-210450-dclxob5t/C1-self1-week7check-suite.log). Cả hai cấu hình giữ nguyên 167 inode trống. Trong mỗi cấu hình, cùng tiến trình `week7check suite` lấy hai snapshot sau `sync`, bao quanh đúng ba ca D04, D07, D08. Runner ghi kết quả từng ca sau `wait`, số trang và inode trống trước/sau cùng hai delta (sau trừ trước). Chỉ nghiệm thu khi cả ba ca thành công, đã dọn file, hai snapshot hợp lệ và hai delta đều bằng 0. Các ca chạy ở boot khác và stock grind do host dừng nằm ngoài khoảng đo. Nhóm sẽ lưu kết quả hồi quy trên SHA bàn giao ở tuần 8.
+
+Phép đo [week7check](../results/week07/cpus4/week7_summary.md) hiện bao quanh một workload tạo–ghi–xóa file. Các lượt stress 1 CPU được liệt kê trong [phụ lục của Quang](../results/week07/cpus4/quang/summary.md).
+
+### Quy ước lưu log và các mốc cũ
+
 
 Đầu ra đích:
 

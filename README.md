@@ -2,7 +2,7 @@
 
 Bài tập lớn môn **Hệ điều hành**, học kỳ **20261**. Dự án cải tiến buffer cache trên **xv6-riscv** để giảm tranh chấp khóa và đánh giá hiệu quả đọc trước khi truy cập tuần tự.
 
-> Kế hoạch thực hiện: **6 tuần tổng cộng; hiện ở tuần 2**. Các thiết kế đã được đưa vào repo; chức năng triển khai và kết quả kiểm thử chỉ được ghi hoàn thành khi có minh chứng.
+> Tuần 7 đã có kết quả kiểm thử và benchmark trên QEMU 4 CPU. Xem [ma trận 21 mã](tests/test_plan.md#9-lưu-minh-chứng) để đối chiếu từng cấu hình. B04 đã PASS trên B0 ở 4 CPU. D01/D02/D04/D07/D08 nghiệm thu trên C0/C1. Trung đã xác minh `resources-suite` trên C0/C1 ở 4 CPU, cả hai delta đều bằng 0.
 
 ## Thành viên
 
@@ -54,7 +54,7 @@ Thực hiện trong Ubuntu. VS Code dùng để đọc/sửa code; build và ch�
 ```bash
 git clone https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache.git
 cd Prj-26122-BTL-HDH-Scalable-Buffer-Cache
-make qemu
+make qemu CPUS=4
 ```
 
 Cần Git, Make, GCC cho host, Perl, `bc`, bộ GCC/binutils RISC-V và `qemu-system-riscv64`. Makefile hiện tại yêu cầu **QEMU >= 7.2**.
@@ -73,7 +73,7 @@ Trong shell xv6, thử `ls`, `cat README`. Thoát QEMU bằng **Ctrl+A**, thả 
 
 `make clean` xóa sản phẩm build và `fs.img`, làm mất dữ liệu thử đã tạo trong ảnh đĩa. Chỉ dùng khi cần khởi tạo lại môi trường.
 
-## Kế hoạch 6 tuần
+## Các mốc dự án
 
 | Tuần | Mục tiêu | Mốc bàn giao |
 |---|---|---|
@@ -82,7 +82,10 @@ Trong shell xv6, thử `ls`, `cat README`. Thoát QEMU bằng **Ctrl+A**, thả 
 | 3 | Hash bucket + timestamp LRU | Cache mới chạy đúng khi read-ahead OFF; test cơ bản, vượt cache và đồng thời |
 | 4 | Read-ahead + thống kê | Bản đủ chức năng, ON/OFF và xem/reset; hoàn tất tích hợp trước cuối tuần |
 | 5 | Regression và đo đạc | Sửa lỗi, log kiểm thử, so sánh nền/cache mới và ON/OFF; nháp báo cáo |
-| 6 | Ổn định và bàn giao | Đầu tuần chốt chức năng; báo cáo, slides, demo và tập bảo vệ |
+| 6 | Đo trên bản tích hợp | Benchmark, retest dữ liệu và đối chiếu bộ đếm |
+| 7 | Nghiệm thu 4 CPU | Log C0/C1, stress 1/4 CPU và benchmark P01/P02/P04 |
+| 8 | Code freeze (kế hoạch) | Chốt SHA, chạy hồi quy rồi gắn tag `final` |
+| 9 | Bảo vệ (kế hoạch) | Báo cáo 15–20 trang, đóng góp cá nhân và demo 20 phút gồm Q&A |
 
 Chi tiết từng người: [project-plan.md](docs/project-plan.md). Hợp đồng kỹ thuật: [integration.md](docs/design/integration.md). Ca kiểm thử và minh chứng: [test_plan.md](tests/test_plan.md).
 
@@ -110,7 +113,7 @@ Mở PR trên GitHub, ghi nội dung đã làm, cách kiểm tra và vấn đề
 ## Kiểm thử và báo cáo
 
 - Kiểm thử có sẵn chạy **bên trong shell xv6**: `usertests`, `stressfs`; lưu kết quả thực tế, không mặc định đã pass.
-- Test riêng của đề tài hiện là kế hoạch, xem [tests/README.md](tests/README.md).
+- Chạy `make test` từ shell của máy host. [Hướng dẫn chạy](tests/README.md) mô tả phạm vi runner; [chỉ mục kết quả](results/README.md) dẫn tới log và benchmark.
 - Mỗi lần đo phải ghi commit, phiên bản công cụ, số CPU, dung lượng cache, dữ liệu thử, trạng thái cache ban đầu và cờ read-ahead.
 - So sánh cùng điều kiện; phân biệt đọc theo yêu cầu với đọc trước.
 - Báo cáo có đủ summary 200–300 từ, hoạt động kỹ thuật, đóng góp từng người, review mã/thuật toán, kiểm thử và TODO.

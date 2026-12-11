@@ -49,7 +49,10 @@ Phép đo tài nguyên đếm trang vật lý trên freelist dưới khóa alloc
 
 Cả hai cấu hình thu hồi đủ số trang và inode đã dùng trong workload này. [Ảnh kết quả đo tài nguyên](run-20261205-214916-wvgdij3d/free-pages_free-inodes.png)
 
-## Phạm vi còn thiếu
+## Phạm vi còn thiếu tại lượt chạy ngày 05/12
+
+Cập nhật ngày 08/12: [lượt chạy của Hải](hai/run-20261208-100934-n4fkkxvg/summary.md) đã có D04/D07/D08 trên C0/C1 và [trace R08](hai/r08-20261208-104009-4mqqc90b/summary.md). [Bảng của Quang](quang/summary.md) có stress lặp ở 1 và 4 CPU. Bảng dưới mô tả riêng lượt ngày 05/12.
+
 
 | Ca | Trạng thái | Phần còn thiếu và cách nối |
 |---|---|---|

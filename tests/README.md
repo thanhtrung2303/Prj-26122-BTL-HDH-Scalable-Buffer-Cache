@@ -1,6 +1,6 @@
 # Kiểm thử buffer cache
 
-Kế hoạch chi tiết hiện hành: [test_plan.md](test_plan.md), gồm ca dữ liệu, hash bucket/LRU, đọc trước, thống kê và đo hiệu năng. Các lệnh test mới trong kế hoạch là giao diện cần triển khai; không coi là đã có mã hoặc PASS.
+[Ma trận 21 mã và log nghiệm thu](test_plan.md#9-lưu-minh-chứng) ghi kết quả theo cấu hình.
 
 ## Phân công và mốc trong kế hoạch 6 tuần
 
@@ -19,8 +19,10 @@ Chương trình C chạy trong xv6 đặt ở user/ và đăng ký UPROGS. Scrip
 
 Từ thư mục gốc chạy `make test`. Runner chụp một bản các đầu vào build trong working tree, kể cả mã chưa commit, rồi build mới trong thư mục tạm cho từng tổ hợp `RA=0/1` và `SELFTEST=0/1`. Mỗi lần boot nhận một bản sao ảnh test vừa tạo. Ảnh `fs.img` và các đối tượng build ở thư mục làm việc được giữ nguyên. Cần Python 3, GNU make, GCC/binutils RISC-V, GCC host, Perl, bc và QEMU RISC-V như khi build xv6.
 
-Bản thường chạy stock `test-xv6.py --prepared usertests` (đủ cả slow tests), `rwtest`, `cachecheck`, `d03test`, `stressfs` và một lượt ngắn của stock `grind`. Với `grind`, hai worker phải in ít nhất hai dấu tiến độ mỗi bên (1.000 vòng/worker) trước khi runner tắt QEMU. Với `stressfs`, runner đợi chương trình trả về shell rồi kiểm tra kích thước cả năm file. Bản self-test kiểm tra từng dòng K05/K06/K07, cả hai dòng S02 và fixture bộ đếm của kernel. Chương trình `week7check` trong cùng bản test kiểm tra hai syscall thống kê và tài nguyên.
+Bản thường chạy stock `test-xv6.py --prepared usertests` (đủ cả slow tests), `rwtest`, `cachecheck`, `d03test`, `stressfs` các ca D04/D07/D08 bằng binary riêng và một lượt ngắn của stock `grind`. Với `grind`, hai worker phải in ít nhất hai dấu tiến độ mỗi bên (1.000 vòng/worker) trước khi runner tắt QEMU. Với `stressfs`, runner đợi chương trình trả về shell rồi kiểm tra kích thước cả năm file. Bản self-test kiểm tra từng dòng K05/K06/K07, cả hai dòng S02 và fixture bộ đếm của kernel. Chương trình `week7check` trong cùng bản test kiểm tra hai syscall thống kê và tài nguyên.
 
 Mỗi lần chạy tạo thư mục mới trong `results/week07/cpus4/` có log build, transcript QEMU và bảng trạng thái từng ca. Lệnh `make test WEEK07_ARGS=--negative-control` cố ý yêu cầu S02 ở boot C0 tắt self-test, phải trả mã khác 0 và lưu kết quả ở thư mục `negative-*`. Dùng `make test` cho lượt nghiệm thu thật.
 
-`cachecheck` dùng 64 block × 1.024 byte, so sánh mọi byte qua vùng indirect và kiểm tra EOF. Nhánh này còn thiếu runner đầy đủ của Hải cho D07 (file 0/1.023/1.024/1.025 byte, kiểm tra EOF và trace biên) và D08 (trace xác nhận đường read-ahead không cấp phát). Khi tích hợp, đăng ký binary trong UPROGS, thêm lệnh cùng các dòng PASS riêng vào `NORMAL` của `scripts/week07_test.py` để chạy cùng đầu vào ở cả C0/C1. Với runner grind/stress chuyên biệt của Quang, nối theo cùng cách nếu là chương trình xv6, hoặc thêm bước host với cùng hợp đồng timeout, raw log và exit status. Lượt stock hiện tại chỉ xác nhận phạm vi nêu trên.
+D07 kiểm tra EOF ở bốn kích thước 0/1.023/1.024/1.025 byte; D08 kiểm tra dữ liệu qua ranh giới direct/indirect, EOF và kích thước file. [Lượt chạy ngày 08/12](../results/week07/cpus4/hai/run-20261208-100934-n4fkkxvg/summary.md) ghi log riêng cho từng binary. R08 dùng runner riêng [week7_r08.py](../scripts/week7_r08.py). Các lượt stress lặp và benchmark được lưu trong [chỉ mục kết quả](../results/README.md).
+
+Trong mỗi cấu hình self-test, `week7check suite` chạy ở một boot mới. Cùng một tiến trình cha xác nhận ba file thử chưa tồn tại, sync và chụp snapshot đầu. Nó chạy lần lượt `d04test`, `d07test`, `d08test`, đợi mã thoát từng con và kiểm tra các file `d04data`, `d07data`, `d08data` đã được dọn. Sau sync và snapshot cuối, guest in hai delta và kết quả `resources-suite`. Runner yêu cầu dòng PASS riêng của suite và trả lỗi nếu guest thất bại hoặc hết giờ. Log nằm trong `C0-self1-week7check-suite.log` và `C1-self1-week7check-suite.log` của đúng lượt. Các lượt boot riêng của bản thường, kernel self-test và stock grind do host dừng đều ngoài khoảng đo. `PASS resources` thuộc workload tạo–ghi–xóa một file.

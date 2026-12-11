@@ -1,0 +1,25 @@
+run=run
+SHA=b27fdad06fa35fe39b5cf8be54693697ef829817
+build_inputs_sha256=c9e68324df02a5f3c56d7aa7fee15bb1d8694dbf7e2cac2a66c1b9e37606273b
+working tree:
+clean
+CPUS=4 RA=0 SELFTEST=0
+guest=d07test
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 4 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+hart 2 starting
+hart 1 starting
+hart 3 starting
+init: starting sh
+$ d07test
+D07: file sizes 0, BSIZE-1, BSIZE, BSIZE+1
+D07 PASS: size=0
+D07 PASS: size=1023
+D07 PASS: size=1024
+D07 PASS: size=1025
+D07 PASS: EOF verified for all sizes
+$ QEMU: Terminated
+
+{'D07': 'PASS'}

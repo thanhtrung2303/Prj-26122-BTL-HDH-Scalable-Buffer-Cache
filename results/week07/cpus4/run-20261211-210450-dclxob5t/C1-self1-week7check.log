@@ -1,0 +1,36 @@
+run=run
+SHA=b27fdad06fa35fe39b5cf8be54693697ef829817
+build_inputs_sha256=c9e68324df02a5f3c56d7aa7fee15bb1d8694dbf7e2cac2a66c1b9e37606273b
+working tree:
+clean
+CPUS=4 RA=1 SELFTEST=1
+guest=week7check
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 4 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+hart 2 starting
+hart 3 starting
+hart 1 starting
+BCACHE SELFTEST starting
+PASS: stats snapshot aggregation and counter-only reset
+PASS: pinned mappings and repeated lookup
+PASS: read-ahead returns zero when full
+PASS: unpin, reuse and bucket migration
+PASS K03: same/cross-bucket reuse and mapping invariants
+PASS K05: oldest idle buffer across buckets
+PASS K06: timestamp only on final release
+BCACHE SELFTEST PASSED
+PASS S02: read-ahead lookup=1 miss=1 disk_reads=1
+PASS S02: demand lookup=1 hit=1 disk_reads=0
+PASS K07: waiter protects buffer until final release
+init: starting sh
+$ week7check
+PASS cachestat invalid pointer
+PASS cachereset all nine counters zero
+free_pages before=32531 after=32531 delta=0
+free_inodes before=167 after=167 delta=0
+PASS resources
+$ QEMU: Terminated
+
+{'cachestat': 'PASS', 'cachereset': 'PASS', 'resources': 'PASS'}

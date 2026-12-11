@@ -1,6 +1,6 @@
-# Kế hoạch dự án 6 tuần — Scalable Buffer Cache
+# Kế hoạch dự án — Scalable Buffer Cache
 
-> Tổng thời gian: **6 tuần**, hiện tại là **tuần 2**. Hoàn tất tích hợp chức năng cuối tuần 4, kiểm thử/đo đạc tuần 5, bàn giao tuần 6. Mốc dưới đây là hạn thực hiện, không phải xác nhận công việc đã hoàn thành.
+Tuần 7 đã chạy nghiệm thu trên 4 CPU. [Ma trận kiểm thử](../tests/test_plan.md#9-lưu-minh-chứng) ghi kết quả thực tế. Mốc tiếp theo là tag `final` ở tuần 8 và báo cáo, demo ở tuần 9. Các mục dưới đây lưu kế hoạch sáu tuần ban đầu do nhóm lập ở tuần 2.
 
 ## 1. Phạm vi và nguyên tắc
 
@@ -25,7 +25,7 @@ Hải cập nhật board/Trello nếu nhóm dùng; mỗi người cập nhật t
 | Tuần | Quang | Trung | Hải | Đầu ra chung |
 |---|---|---|---|---|
 | 1 — lịch sử | Môi trường, tổ chức cache gốc | Repo, luồng xử lý và báo cáo | Yêu cầu và kế hoạch kiểm thử ban đầu | Giữ minh chứng và phân công cũ; không tự đánh dấu hoàn thành |
-| 2 — hiện tại | Chốt hash-bucket.md theo giao diện chung; hoàn thiện baseline usertests/stressfs | Chốt LRU, thống kê, integration và test plan; tổng hợp tuần 2 | Hoàn thiện thiết kế read-ahead, test ghi–đọc so sánh nội dung + UPROGS + log baseline | Thiết kế nhất quán, baseline có minh chứng, test đầu tiên chạy được |
+| 2 — thiết kế | Chốt hash-bucket.md theo giao diện chung; hoàn thiện baseline usertests/stressfs | Chốt LRU, thống kê, integration và test plan; tổng hợp tuần 2 | Hoàn thiện thiết kế read-ahead, test ghi–đọc so sánh nội dung + UPROGS + log baseline | Thiết kế nhất quán, baseline có minh chứng, test đầu tiên chạy được |
 | 3 | Triển khai hash bucket, recheck miss, chuyển buffer, cấp phát tùy chọn | Triển khai lru_clock, chọn nạn nhân, brelse/bunpin; tích hợp với Quang | Test repeat/capacity/concurrent; trạng thái tuần tự và ánh xạ không cấp phát | Hash bucket + LRU chạy đúng khi read-ahead OFF |
 | 4 | Kiểm tra tranh chấp, chống trùng, hết buffer; sửa cấp phát | Hoàn thiện nguồn yêu cầu, bộ đếm, syscall, cache_stat và tích hợp | Hoàn thiện đọc trước 2 block, ON/OFF, EOF/indirect, shared file | Bản đủ chức năng cuối tuần; có dữ liệu đo thống kê |
 | 5 | Regression, khóa, so sánh baseline/cache mới | Kiểm tra LRU/thống kê, tổng hợp số liệu, sửa tích hợp và nháp báo cáo | Kiểm thử dữ liệu/read-ahead, ON/OFF, tình huống biên và sửa lỗi | Bản ổn định, log đúng SHA, bảng số liệu và báo cáo nháp |
