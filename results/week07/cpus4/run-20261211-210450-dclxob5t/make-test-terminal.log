@@ -1,0 +1,41 @@
+python3 scripts/week07_test.py 
+results/week07/cpus4/run-20261211-210450-dclxob5t
+C0-self0 B02 PASS
+C0-self0 B04 PASS
+C0-self0 D01 PASS
+C0-self0 D02 PASS
+C0-self0 D04 PASS
+C0-self0 D07 PASS
+C0-self0 D08 PASS
+C0-self0 D03 PASS
+C0-self0 B03 PASS
+C0-self0 grind-smoke PASS
+C0-self1 stats-fixture PASS
+C0-self1 K05 PASS
+C0-self1 K06 PASS
+C0-self1 K07 PASS
+C0-self1 S02 PASS
+C0-self1 cachestat PASS
+C0-self1 cachereset PASS
+C0-self1 resources PASS
+C0-self1 resources-suite PASS
+C1-self0 B02 PASS
+C1-self0 B04 PASS
+C1-self0 D01 PASS
+C1-self0 D02 PASS
+C1-self0 D04 PASS
+C1-self0 D07 PASS
+C1-self0 D08 PASS
+C1-self0 D03 PASS
+C1-self0 B03 PASS
+C1-self0 grind-smoke PASS
+C1-self1 stats-fixture PASS
+C1-self1 K05 PASS
+C1-self1 K06 PASS
+C1-self1 K07 PASS
+C1-self1 S02 PASS
+C1-self1 cachestat PASS
+C1-self1 cachereset PASS
+C1-self1 resources PASS
+C1-self1 resources-suite PASS
+make_exit=0 tee_exit=0
