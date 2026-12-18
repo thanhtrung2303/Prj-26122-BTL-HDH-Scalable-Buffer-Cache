@@ -31,6 +31,18 @@ static struct cache_stats bucket_stats[NB_BUCKET];
 static struct spinlock lru_clock_lock;
 static uint64 lru_clock;
 
+// Zero means busy or unmapped. Writers hold the buffer's bucket lock.
+// eviction_lock stabilizes mappings; atomic hints never grant ownership.
+static uint64 idle_since[NBUF];
+
+static void
+take_reference(struct buf *b)
+{
+  if (b->refcnt == 0)
+    __atomic_store_n(&idle_since[b - bcache.buf], 0, __ATOMIC_RELEASE);
+  b->refcnt++;
+}
+
 static uint
 cache_hash(uint dev, uint blockno)
 {
@@ -123,6 +135,47 @@ choose_victim(void)
   return victim;
 }
 
+// Caller holds eviction_lock. Find the oldest published idle timestamp.
+// Validate under the source and destination locks. On a race (or no
+// candidate), fall back to the original consistent all-bucket scan.
+static struct buf *
+lock_victim(uint dst, uint *src, int *all)
+{
+  struct buf *b = 0;
+  uint64 oldest = 0;
+
+  for (int i = 0; i < NBUF; i++) {
+    struct buf *entry = &bcache.buf[i];
+    if (!entry->mapped) {
+      b = entry;
+      break;
+    }
+    uint64 stamp = __atomic_load_n(&idle_since[i], __ATOMIC_ACQUIRE);
+    if (stamp && (!b || stamp < oldest)) {
+      b = entry;
+      oldest = stamp;
+    }
+  }
+
+  if (b) {
+    *src = b->mapped ? cache_hash(b->dev, b->blockno) : dst;
+    if (*src < dst)
+      acquire(&bcache.bucket[*src].lock);
+    acquire(&bcache.bucket[dst].lock);
+    if (*src > dst)
+      acquire(&bcache.bucket[*src].lock);
+    if (b->refcnt == 0 && (!b->mapped || b->lastuse == oldest))
+      return b;
+    if (*src != dst)
+      release(&bcache.bucket[*src].lock);
+    release(&bcache.bucket[dst].lock);
+  }
+
+  *all = 1;
+  lock_all_buckets();
+  return choose_victim();
+}
+
 // Caller holds the old bucket lock.
 static void
 unlink_buffer(struct buf *b)
@@ -158,6 +211,7 @@ drop_reference(struct buf *b)
     }
 
     b->lastuse = ++lru_clock;
+    __atomic_store_n(&idle_since[b - bcache.buf], b->lastuse, __ATOMIC_RELEASE);
     release(&lru_clock_lock);
   }
 }
@@ -186,6 +240,7 @@ binit(void)
     b->mapped = 0;
     b->hnext = 0;
     b->lastuse = 0;
+    idle_since[i] = 0;
     initsleeplock(&b->lock, "buffer");
   }
 }
@@ -242,7 +297,7 @@ bget_source(uint dev, uint blockno, enum cache_source source)
   b = lookup(index, dev, blockno);
 
   if (b) {
-    b->refcnt++;
+    take_reference(b);
     record_lookup_hit(stats, source);
     release(&bcache.bucket[index].lock);
     acquiresleep(&b->lock);
@@ -256,9 +311,11 @@ bget_source(uint dev, uint blockno, enum cache_source source)
     k01_after_miss();
 #endif
 
-  // Slow path: serialize allocation and stabilize all mappings.
+  // Only the owner of eviction_lock can install or move a mapping.
+  uint src = index;
+  int all = 0;
   acquire(&bcache.eviction_lock);
-  lock_all_buckets();
+  acquire(&bcache.bucket[index].lock);
 
   // Another CPU may have inserted this block in the meantime.
   b = lookup(index, dev, blockno);
@@ -268,10 +325,12 @@ bget_source(uint dev, uint blockno, enum cache_source source)
     if (dev == ROOTDEV && blockno == K01_BLOCK)
       k01_rechecks++;
 #endif
-    b->refcnt++;
+    take_reference(b);
     record_lookup_hit(stats, source);
   } else {
-    b = choose_victim();
+    // A missing mapping stays missing until we release eviction_lock.
+    release(&bcache.bucket[index].lock);
+    b = lock_victim(index, &src, &all);
 
     if (b == 0) {
       if (source == READ_AHEAD) {
@@ -312,7 +371,15 @@ bget_source(uint dev, uint blockno, enum cache_source source)
     }
   }
 
-  unlock_all_buckets();
+  if (all) {
+    unlock_all_buckets();
+  } else {
+    if (src > index)
+      release(&bcache.bucket[src].lock);
+    release(&bcache.bucket[index].lock);
+    if (src < index)
+      release(&bcache.bucket[src].lock);
+  }
   release(&bcache.eviction_lock);
 
   acquiresleep(&b->lock);
@@ -735,6 +802,7 @@ bcache_selftest(void)
     b->dev = 0;
     b->blockno = 0;
     b->lastuse = 0;
+    idle_since[i] = 0;
     b->hnext = 0;
   }
 

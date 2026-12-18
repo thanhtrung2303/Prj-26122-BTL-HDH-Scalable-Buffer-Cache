@@ -580,6 +580,7 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
   if (off > ip->size || off + n < off) {
     f->ra_has_history = 0;
     f->ra_seq_blocks = 0;
+    f->ra_prefetch_end = 0;
     return 0;
   }
 
@@ -587,6 +588,7 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
   if (off >= ip->size) {
     f->ra_has_history = 0;
     f->ra_seq_blocks = 0;
+    f->ra_prefetch_end = 0;
     return 0;
   }
 
@@ -603,6 +605,7 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
     if (addr == 0) {
       f->ra_has_history = 0;
       f->ra_seq_blocks = 0;
+      f->ra_prefetch_end = 0;
       break;
     }
 
@@ -613,6 +616,7 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
       brelse(bp);
       f->ra_has_history = 0;
       f->ra_seq_blocks = 0;
+      f->ra_prefetch_end = 0;
       tot = -1;
       break;
     }
@@ -623,6 +627,7 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
     // Update sequential-read history only after successful copyout.
     if (!f->ra_has_history || chunk_off != f->ra_next_off) {
       f->ra_seq_blocks = 1;
+      f->ra_prefetch_end = 0;
     } else if (bn == f->ra_last_block) {
       // Another read within the same logical block.
     } else if (bn == f->ra_last_block + 1) {
@@ -630,6 +635,7 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
         f->ra_seq_blocks++;
     } else {
       f->ra_seq_blocks = 1;
+      f->ra_prefetch_end = 0;
     }
 
     f->ra_has_history = 1;
@@ -637,7 +643,8 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
     f->ra_next_off = chunk_off + m;
 
     // Prefetch the next blocks after detecting sequential access.
-    if (f->ra_seq_blocks >= READ_AHEAD_BLOCKS) {
+    if (f->ra_seq_blocks >= READ_AHEAD_BLOCKS &&
+        bn + READ_AHEAD_BLOCKS >= f->ra_prefetch_end) {
 #if READ_AHEAD_TRACE
       printk("READ_AHEAD_TRIGGER inode=%d block=%d window=%d\n", ip->inum, bn,
              READ_AHEAD_BLOCKS);
@@ -649,6 +656,9 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
 
       for (i = 1; i <= READ_AHEAD_BLOCKS; i++) {
         ra_bn = bn + i;
+        // Skip overlapping windows before looking up indirect metadata.
+        if (ra_bn < f->ra_prefetch_end)
+          continue;
 
         // Do not prefetch beyond the end of the file.
         if (ra_bn >= ip->size / BSIZE + (ip->size % BSIZE != 0))
@@ -666,6 +676,7 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
         if (bp == 0)
           break;
         brelse(bp);
+        f->ra_prefetch_end = ra_bn + 1;
       }
     }
 #endif

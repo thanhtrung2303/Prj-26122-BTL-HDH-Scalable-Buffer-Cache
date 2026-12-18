@@ -13,6 +13,7 @@ struct file {
   uint ra_next_off;
   uint ra_last_block;
   uint ra_seq_blocks;
+  uint ra_prefetch_end; // Exclusive logical block limit for this stream.
 };
 
 #define major(dev)  ((dev) >> 16 & 0xFFFF)
