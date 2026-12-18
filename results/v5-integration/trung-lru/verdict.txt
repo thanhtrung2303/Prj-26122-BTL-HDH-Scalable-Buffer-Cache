@@ -1,0 +1,7 @@
+pair1 PASS
+pair4 PASS
+perf PASS
+kernel PASS
+stress PASS
+r08 PASS
+suite PASS
