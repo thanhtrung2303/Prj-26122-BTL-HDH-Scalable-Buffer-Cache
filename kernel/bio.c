@@ -1,5 +1,5 @@
 // Hash-bucket buffer cache.
-// Lock order: one slot lock -> buckets ascending -> lru_clock_lock.
+// Reserve one slot, release its lock, then buckets ascending -> lru_clock_lock.
 // Release cache spinlocks before waiting for a sleeplock or disk I/O.
 
 #include "types.h"
@@ -12,7 +12,7 @@
 #include "buf.h"
 #include "cache_stats.h"
 
-#define NB_BUCKET 13
+#define NB_BUCKET 97
 
 struct cache_bucket {
   struct spinlock lock;
@@ -32,10 +32,12 @@ static struct spinlock lru_clock_lock;
 static uint64 lru_clock;
 
 // An idle timestamp is a hint, never permission to reuse a buffer.
-// A slot lock stabilizes dev/blockno while taking the two bucket locks.
+// Only the slot lock holder may set reserved. Only its owner clears it.
+// A reservation serializes remaps, but does not block hits or pinning.
 // Bucket locks serialize hits, publication and reference counts.
 #define UNUSED_SLOT (~(uint64)0)
 static uint64 idle_since[NBUF];
+static uint reserved[NBUF];
 
 static void
 take_reference(struct buf *b)
@@ -147,6 +149,8 @@ oldest_slot(uint64 *stamp)
   for (int i = 0; i < NBUF; i++) {
     uint64 hint = __atomic_load_n(&idle_since[i], __ATOMIC_RELAXED);
     if (hint && (slot < 0 || hint < *stamp || hint == UNUSED_SLOT)) {
+      if (__atomic_load_n(&reserved[i], __ATOMIC_RELAXED))
+        continue;
       slot = i;
       *stamp = hint;
       if (hint == UNUSED_SLOT)
@@ -164,7 +168,9 @@ unlock_pair(uint src, uint dst, int slot)
   release(&bcache.bucket[dst].lock);
   if (src < dst)
     release(&bcache.bucket[src].lock);
-  release(&bcache.slot[slot]);
+  // Publish mapping changes to the next successful reservation.
+  __atomic_store_n(&reserved[slot], 0, __ATOMIC_RELEASE);
+  pop_off();
 }
 
 // Caller holds the old bucket lock.
@@ -309,7 +315,20 @@ bget_ref(uint dev, uint blockno, enum cache_source source)
       // Only a consistent snapshot can establish true exhaustion.
       lock_all_buckets();
     } else {
+      // Keep this hart runnable until the reservation is returned. Never
+      // hold the eviction lock while waiting for either bucket.
+      push_off();
       acquire(&bcache.slot[slot]);
+      if (__atomic_load_n(&reserved[slot], __ATOMIC_ACQUIRE) ||
+          __atomic_load_n(&idle_since[slot], __ATOMIC_RELAXED) != stamp) {
+        release(&bcache.slot[slot]);
+        pop_off();
+        continue;
+      }
+      __atomic_store_n(&reserved[slot], 1, __ATOMIC_RELAXED);
+      release(&bcache.slot[slot]);
+      // Other installers skip this slot. Hits can still change refcnt
+      // and lastuse, so both remain subject to the locked checks below.
       struct buf *v = &bcache.buf[slot];
       if (v->mapped)
         src = cache_hash(v->dev, v->blockno);
@@ -659,6 +678,9 @@ check_mappings(void)
   }
   for (int j = 0; j < NBUF; j++) {
     struct buf *b = &bcache.buf[j];
+    // These self-tests run after all installers have finished.
+    if (__atomic_load_n(&reserved[j], __ATOMIC_ACQUIRE))
+      panic("bcache: leaked reservation");
     if (seen[j] != b->mapped)
       panic("bcache: lost mapping");
     for (int k = 0; k < j && b->mapped; k++) {

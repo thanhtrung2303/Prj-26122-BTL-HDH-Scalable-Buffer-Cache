@@ -13,7 +13,7 @@ from pathlib import Path
 import quang_cpus4 as q
 import quang_week06 as w
 
-V3 = "d234f4336f664043a2a5494dd68cfd50d61ce297"
+V4 = "dbf778282603f1d7bac8f6a6f104a97b7b268c42"
 
 
 def p02(dest, version, sha, config, run, kernel, disk, cpus):
@@ -75,7 +75,7 @@ def build_images(out, tmp, refs, cpus, prefix):
             kinds += [("P02", "C0"), ("P02", "C1")]
         for test, cfg in kinds:
             with tempfile.TemporaryDirectory(dir=tmp) as td:
-                kernel, disk = q.prepare(Path(td), out, cfg, test, sha, refs["V4"], prefix, cpus)
+                kernel, disk = q.prepare(Path(td), out, cfg, test, sha, refs["V5"], prefix, cpus)
                 stem = tmp / f"{version}-{test}-{cfg}"
                 exe = Path(shutil.copyfile(kernel, stem.with_suffix(".elf")))
                 if test == "P02":
@@ -91,7 +91,7 @@ def build_images(out, tmp, refs, cpus, prefix):
 
 def series(out, cpus, n, refs, prefix):
     out.mkdir()
-    with tempfile.TemporaryDirectory(prefix="xv6-v4-") as td:
+    with tempfile.TemporaryDirectory(prefix="xv6-v5-") as td:
         images = build_images(out, Path(td), refs, cpus, prefix)
         disks = {img: w.sha256(img) for _, img in images.values()}
         w.write_json(out/"images.json", {
@@ -111,7 +111,7 @@ def series(out, cpus, n, refs, prefix):
                         f.flush()
                         q.require(len(rows) == 2 and all(r["status"] == "PASS" for r in rows),
                                   f"{case} failure: {rows}")
-                order = [("V3","C0"), ("V4","C1"), ("V3","C1"), ("V4","C0")]
+                order = [("V4","C0"), ("V5","C1"), ("V4","C1"), ("V5","C0")]
                 for ver, cfg in rotate(order, i):
                     row = p02(out, ver, refs[ver], cfg, i+1, *images[ver,"P02",cfg], cpus)
                     if seq is None:
@@ -147,11 +147,11 @@ def summarize(out, n, cpus):
                      "bucket_failed", "eviction_failed", "lru_clock_failed"])]:
         for key in keys:
             for phase in ("cold","warm"):
-                for ver in ("B0","V3","V4"):
+                for ver in ("B0","V4","V5"):
                     add(test, key, phase, ver, [r for r in data if
                         (r["test"],r["phase"],r["version"]) == (test,phase,ver)])
     for key in ("elapsed_ticks","read_ahead_lookups","total_disk_reads"):
-        for ver in ("V3","V4"):
+        for ver in ("V4","V5"):
             for cfg in ("C0","C1"):
                 add("P02", key, "seq", ver+"-"+cfg, [r for r in seq if
                     (r["version"],r["config"]) == (ver,cfg)])
@@ -166,9 +166,9 @@ def summarize(out, n, cpus):
         summary.append(f"| {test} {phase} | {a} → {b} | {x:.3f} | {y:.3f} | {change} | {result} |")
     for phase in ("cold","warm"):
         for test, key, lower in [("P01","mib_s",False), ("P04","total_failed",True)]:
-            for old in ("B0","V3"):
-                compare(test,key,phase,old,"V4",lower)
-    for a,b in [("V3-C0","V3-C1"), ("V4-C0","V4-C1"), ("V3-C1","V4-C1")]:
+            for old in ("B0","V4"):
+                compare(test,key,phase,old,"V5",lower)
+    for a,b in [("V4-C0","V4-C1"), ("V5-C0","V5-C1"), ("V4-C1","V5-C1")]:
         compare("P02","elapsed_ticks","seq",a,b,True,st.median)
     (out/"summary.md").write_text("\n".join(lines+[""]+summary)+"\n")
     return summary, metrics
@@ -178,15 +178,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--runs", type=int, default=10)
-    ap.add_argument("--previous", default=V3)
+    ap.add_argument("--previous", default=V4)
     args = ap.parse_args()
     n = args.runs
     q.require(n >= 5, "need at least five samples")
     out = args.output.resolve()
     os.chdir(w.ROOT)
     prefix = os.getenv("TOOLPREFIX","riscv64-linux-gnu-")
-    refs = {"B0": q.B0, "V3": w.output(["git","rev-parse",args.previous+"^{commit}"]),
-            "V4": w.output(["git","rev-parse","HEAD"])}
+    refs = {"B0": q.B0, "V4": w.output(["git","rev-parse",args.previous+"^{commit}"]),
+            "V5": w.output(["git","rev-parse","HEAD"])}
     q.require(len(set(refs.values())) == 3, "expected three distinct commits")
     for sha in refs.values():
         w.output(["git","cat-file","-e",sha+"^{commit}"])
@@ -194,13 +194,14 @@ def main():
              ("qemu-system-riscv64", prefix+"gcc", "make", "git")}
     fixed = ["user/p02bench.c","tests/week06/w6bench.c","tests/week06/p04-locks.patch"]
     for path in fixed:
-        q.require(w.output(["git","rev-parse",refs["V3"]+":"+path]) ==
-                  w.output(["git","rev-parse",refs["V4"]+":"+path]), "fixture changed: "+path)
+        q.require(w.output(["git","rev-parse",refs["V4"]+":"+path]) ==
+                  w.output(["git","rev-parse",refs["V5"]+":"+path]), "fixture changed: "+path)
     out.mkdir(parents=True, exist_ok=False)
     w.write_json(out/"manifest.json", dict(start=w.utc(), refs=refs, tools=tools, samples=n,
                  cpus=[1,4], hashes={s:w.sha256(Path(s)) for s in fixed+["scripts/perf26122.py",
                  "scripts/quang_week06.py","scripts/quang_cpus4.py"]}))
-    summary = ["# So sánh B0, V3 và V4", "",
+    summary = ["# So sánh B0, V4 và V5", "",
+               "V4 có 13 bucket, V5 có 97 bucket. Cả hai dùng 30 buffer. P04 đếm số vòng thử spinlock thất bại, không đếm số lần quét lại khi chọn buffer.", "",
                "P01 dùng MiB/s trung bình. P04 dùng số lần thử khóa thất bại trung bình. "
                "Hai phép đo dùng cùng ảnh đĩa, đọc trước tắt. P02 dùng trung vị tick khi tắt (C0) và bật (C1).",
                "P04 trên 1 CPU thường bằng 0. Đánh giá tranh chấp trên 4 CPU. "
@@ -213,7 +214,7 @@ def main():
         summary.extend(lines+[""])
     summary += ["## Tỷ số thông lượng P01 với cùng 4 tiến trình đọc", "",
                 "| Bản | Pha | 1 CPU | 4 CPU | 4 CPU / 1 CPU |", "|---|---|---:|---:|---:|"]
-    for label in ("B0","V3","V4"):
+    for label in ("B0","V4","V5"):
         for phase in ("cold","warm"):
             x,y = [st.mean(metrics[c]["P01","mib_s",phase,label]) for c in (1,4)]
             summary.append(f"| {label} | {phase} | {x:.3f} | {y:.3f} | {y/x:.3f}× |")

@@ -1,7 +1,7 @@
 name: Cache 26122 evidence
 on:
   push:
-    branches: ['perf/26122-cache-v4']
+    branches: ['perf/26122-cache-v5']
 permissions:
   contents: read
 jobs:
