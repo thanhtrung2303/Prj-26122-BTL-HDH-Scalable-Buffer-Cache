@@ -196,12 +196,11 @@ free_chain(int i)
   }
 }
 
-// allocate three descriptors (they need not be contiguous).
-// disk transfers always use three descriptors.
+// Reserve a complete chain or return every descriptor before sleeping.
 static int
-alloc3_desc(int *idx)
+alloc_chain(int *idx, int count)
 {
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < count; i++) {
     idx[i] = alloc_desc();
     if (idx[i] < 0) {
       for (int j = 0; j < i; j++)
@@ -212,21 +211,18 @@ alloc3_desc(int *idx)
   return 0;
 }
 
-void
-virtio_disk_rw(struct buf *b, int write)
+static void
+disk_transfer(struct buf *b, int write, struct buf *second)
 {
   uint64 sector = b->blockno * (BSIZE / 512);
 
   acquire(&disk.vdisk_lock);
 
-  // the spec's Section 5.2 says that legacy block operations use
-  // three descriptors: one for type/reserved/sector, one for the
-  // data, one for a 1-byte status result.
-
-  // allocate the three descriptors.
-  int idx[3];
+  // Request header, one or two data segments, status byte.
+  int idx[4];
+  int last = second ? 3 : 2;
   while (1) {
-    if (alloc3_desc(idx) == 0) {
+    if (alloc_chain(idx, last + 1) == 0) {
       break;
     }
     sleep_prepare(&disk.free[0]);
@@ -235,7 +231,7 @@ virtio_disk_rw(struct buf *b, int write)
     acquire(&disk.vdisk_lock);
   }
 
-  // format the three descriptors.
+  // Format the descriptor chain.
   // qemu's virtio-blk.c reads them.
 
   struct virtio_blk_req *buf0 = &disk.ops[idx[0]];
@@ -261,11 +257,18 @@ virtio_disk_rw(struct buf *b, int write)
   disk.desc[idx[1]].flags |= VRING_DESC_F_NEXT;
   disk.desc[idx[1]].next = idx[2];
 
-  disk.info[idx[0]].status = 0xff; // device writes 0 on success
-  disk.desc[idx[2]].addr = (uint64)&disk.info[idx[0]].status;
-  disk.desc[idx[2]].len = 1;
-  disk.desc[idx[2]].flags = VRING_DESC_F_WRITE; // device writes the status
-  disk.desc[idx[2]].next = 0;
+  if (second) {
+    disk.desc[idx[2]].addr = (uint64)second->data;
+    disk.desc[idx[2]].len = BSIZE;
+    disk.desc[idx[2]].flags = VRING_DESC_F_WRITE | VRING_DESC_F_NEXT;
+    disk.desc[idx[2]].next = idx[3];
+  }
+
+  disk.info[idx[0]].status = 0xff;
+  disk.desc[idx[last]].addr = (uint64)&disk.info[idx[0]].status;
+  disk.desc[idx[last]].len = 1;
+  disk.desc[idx[last]].flags = VRING_DESC_F_WRITE;
+  disk.desc[idx[last]].next = 0;
 
   // record struct buf for virtio_disk_intr().
   b->disk = 1;
@@ -295,6 +298,22 @@ virtio_disk_rw(struct buf *b, int write)
   free_chain(idx[0]);
 
   release(&disk.vdisk_lock);
+}
+
+void
+virtio_disk_rw(struct buf *b, int write)
+{
+  disk_transfer(b, write, 0);
+}
+
+// Both referenced buffers remain sleep-locked through completion. Only
+// the first is a wait channel; one status covers the entire request.
+void
+virtio_disk_read_pair(struct buf *a, struct buf *b)
+{
+  if (a->dev != b->dev || a->blockno + 1 != b->blockno)
+    panic("virtio: nonadjacent pair");
+  disk_transfer(a, 0, b);
 }
 
 void

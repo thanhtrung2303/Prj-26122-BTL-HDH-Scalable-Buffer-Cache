@@ -13,7 +13,7 @@ from pathlib import Path
 import quang_cpus4 as q
 import quang_week06 as w
 
-V1 = "710c8bb8b1acc0686e27a301fd618a5897ee4709"
+V2 = "5ed1ae77451e3d12fb9ac8a98d69d22cdab87cc0"
 
 
 def p02(dest, version, sha, config, run, kernel, disk):
@@ -63,29 +63,52 @@ def summarize(out, n):
     lines = ["# Kết quả đo trên 4 CPU", "", "Mỗi dòng ghi trung bình ± độ lệch chuẩn mẫu và trung vị.",
              "", "| Bản | Cấu hình | Chỉ số | Pha | n | TB ± s | Trung vị |",
              "|---|---|---|---|---:|---:|---:|"]
+    metrics = {}
     def add(version, config, metric, phase, values):
         x = list(map(float, values))
+        metrics[version, config, metric, phase] = x
         q.require(len(x) == n, "incomplete samples")
         lines.append(f"| {version} | {config} | {metric} | {phase} | {n} | "
                      f"{st.mean(x):.3f} ± {st.stdev(x):.3f} | {st.median(x):.3f} |")
-    for version in ("V1", "V2"):
+    for version in ("V2", "V3"):
         with (out/version/"samples.csv").open() as f:
             data = list(csv.DictReader(f))
         q.require(len(data) == 8*n and all(r["status"] == "PASS" for r in data), "bench failure")
-        for test, key in [("P01", "mib_s"), ("P04", "total_failed"), ("P04", "total_acquires")]:
+        for test, key in [("P01", "mib_s"), ("P04", "total_failed"), ("P04", "total_acquires"),
+                          ("P04", "bucket_failed"), ("P04", "eviction_failed"), ("P04", "lru_clock_failed")]:
             for phase in ("cold", "warm"):
                 for config in ("B0", "C0"):
                     add(version, config, test+" "+key, phase,
                         [r[key] for r in data if (r["test"],r["phase"],r["config"]) == (test,phase,config)])
     with (out/"p02.csv").open() as f:
         data = list(csv.DictReader(f))
-    for version in ("V1", "V2"):
+    for version in ("V2", "V3"):
         for config in ("C0", "C1"):
             for key in ("elapsed_ticks", "read_ahead_lookups", "total_disk_reads"):
                 add(version, config, "P02 "+key, "seq",
                     [r[key] for r in data if (r["version"],r["config"]) == (version,config)])
-    lines += ["", "V1 và V2 có lần đo B0 riêng. P01 càng cao càng tốt. P04 và thời gian P02 càng thấp càng tốt.",
+    lines += ["", "V2 và V3 có lần đo B0 riêng. P01 càng cao càng tốt. P04 và thời gian P02 càng thấp càng tốt.",
               "So sánh C0 với C1 trong cùng phiên bản để đánh giá đọc trước. Xem manifest.json để đối chiếu SHA."]
+    lines += ["", "V3 đếm yêu cầu đọc đĩa. Một yêu cầu có thể nạp hai khối liền nhau.",
+              "P04 gộp các khóa theo buffer vào cùng nhóm eviction. So sánh tổng failed.",
+              "", "## Kiểm tra mục tiêu V3", "",
+              "| Phép đo | Đối chứng | V3 | Thay đổi | Kết quả |",
+              "|---|---:|---:|---:|---|"]
+    def compare(label, old, new, lower):
+        ok = new < old if lower else new > old
+        pct = f"{(new/old-1)*100:+.2f}%" if old else "n/a"
+        lines.append(f"| {label} | {old:.3f} | {new:.3f} | {pct} | "
+                     f"{'Đạt' if ok else 'Chưa đạt'} |")
+    for phase in ("cold", "warm"):
+        for metric, lower in [("P04 total_failed", True), ("P01 mib_s", False)]:
+            compare(metric+" "+phase+" (B0 → C0, TB)",
+                    st.mean(metrics["V3","B0",metric,phase]),
+                    st.mean(metrics["V3","C0",metric,phase]), lower)
+    compare("P02 tick (C0 → C1, trung vị)",
+            st.median(metrics["V3","C0","P02 elapsed_ticks","seq"]),
+            st.median(metrics["V3","C1","P02 elapsed_ticks","seq"]), True)
+    lines += ["", "Đạt chỉ cho biết chiều thay đổi trong các mẫu trên máy này. "
+              "Xem độ lệch chuẩn trước khi kết luận. PASS của runner xác nhận phép đo hợp lệ."]
     summary = "\n".join(lines) + "\n"
     (out/"summary.md").write_text(summary)
     print(summary)
@@ -95,12 +118,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--output", required=True, type=Path)
     ap.add_argument("--runs", type=int, default=5)
+    ap.add_argument("--previous", default=V2, help="V2 commit (including local patch reproduction)")
     args = ap.parse_args()
     n = args.runs
     q.require(n >= 5, "need at least five samples")
     out = args.output.resolve()
     os.chdir(w.ROOT)
-    refs = {"V1": V1, "V2": w.output(["git","rev-parse","HEAD"])}
+    refs = {"V2": w.output(["git","rev-parse",args.previous+"^{commit}"]), "V3": w.output(["git","rev-parse","HEAD"])}
+    q.require(refs["V2"] != refs["V3"], "V2 and V3 resolve to the same commit")
     prefix = os.getenv("TOOLPREFIX","riscv64-linux-gnu-")
     tools = {t:w.output([t,"--version"]).splitlines()[0] for t in
              ("qemu-system-riscv64", prefix+"gcc", "make", "git")}

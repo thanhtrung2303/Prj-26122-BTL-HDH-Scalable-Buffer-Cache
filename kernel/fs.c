@@ -642,41 +642,38 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
     f->ra_last_block = bn;
     f->ra_next_off = chunk_off + m;
 
-    // Prefetch the next blocks after detecting sequential access.
-    if (f->ra_seq_blocks >= READ_AHEAD_BLOCKS &&
-        bn + READ_AHEAD_BLOCKS >= f->ra_prefetch_end) {
+    // Refill a two-block window only once the reader reaches its end.
+    // Logical neighbors need not be adjacent on disk.
+    uint blocks = ip->size / BSIZE + (ip->size % BSIZE != 0);
+    if (f->ra_seq_blocks >= READ_AHEAD_BLOCKS && bn + 1 < blocks &&
+        bn + 1 >= f->ra_prefetch_end) {
+      uint first = bmap_lookup_ra(ip, bn + 1);
+      if (!first)
+        continue;
+      uint second = bn + 2 < blocks ? bmap_lookup_ra(ip, bn + 2) : 0;
 #if READ_AHEAD_TRACE
       printk("READ_AHEAD_TRIGGER inode=%d block=%d window=%d\n", ip->inum, bn,
              READ_AHEAD_BLOCKS);
+      printk("READ_AHEAD_DATA inode=%d block=%d slot=1\n", ip->inum, bn + 1);
+      if (second)
+        printk("READ_AHEAD_DATA inode=%d block=%d slot=2\n", ip->inum, bn + 2);
 #endif
-
-      uint ra_bn;
-      uint ra_addr;
-      uint i;
-
-      for (i = 1; i <= READ_AHEAD_BLOCKS; i++) {
-        ra_bn = bn + i;
-        // Skip overlapping windows before looking up indirect metadata.
-        if (ra_bn < f->ra_prefetch_end)
+      if (second && second == first + 1) {
+        int done = prefetch_pair(ip->dev, first);
+        f->ra_prefetch_end = bn + 1 + done;
+      } else {
+        bp = bread_ra(ip->dev, first);
+        if (!bp)
           continue;
-
-        // Do not prefetch beyond the end of the file.
-        if (ra_bn >= ip->size / BSIZE + (ip->size % BSIZE != 0))
-          break;
-
-        // Look up existing blocks without allocating new ones.
-        ra_addr = bmap_lookup_ra(ip, ra_bn);
-        if (ra_addr == 0)
-          break;
-#if READ_AHEAD_TRACE
-        printk("READ_AHEAD_DATA inode=%d block=%d slot=%d\n", ip->inum, ra_bn,
-               i);
-#endif
-        bp = bread_ra(ip->dev, ra_addr);
-        if (bp == 0)
-          break;
         brelse(bp);
-        f->ra_prefetch_end = ra_bn + 1;
+        f->ra_prefetch_end = bn + 2;
+        if (second) {
+          bp = bread_ra(ip->dev, second);
+          if (bp) {
+            brelse(bp);
+            f->ra_prefetch_end++;
+          }
+        }
       }
     }
 #endif

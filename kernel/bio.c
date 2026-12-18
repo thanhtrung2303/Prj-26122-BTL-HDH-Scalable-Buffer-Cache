@@ -1,5 +1,5 @@
 // Hash-bucket buffer cache.
-// Lock order: eviction_lock -> buckets ascending -> lru_clock_lock.
+// Lock order: one slot lock -> buckets ascending -> lru_clock_lock.
 // Release cache spinlocks before waiting for a sleeplock or disk I/O.
 
 #include "types.h"
@@ -20,7 +20,7 @@ struct cache_bucket {
 };
 
 static struct {
-  struct spinlock eviction_lock;
+  struct spinlock slot[NBUF];
   struct cache_bucket bucket[NB_BUCKET];
   struct buf buf[NBUF];
 } bcache;
@@ -31,8 +31,10 @@ static struct cache_stats bucket_stats[NB_BUCKET];
 static struct spinlock lru_clock_lock;
 static uint64 lru_clock;
 
-// Zero means busy or unmapped. Writers hold the buffer's bucket lock.
-// eviction_lock stabilizes mappings; atomic hints never grant ownership.
+// An idle timestamp is a hint, never permission to reuse a buffer.
+// A slot lock stabilizes dev/blockno while taking the two bucket locks.
+// Bucket locks serialize hits, publication and reference counts.
+#define UNUSED_SLOT (~(uint64)0)
 static uint64 idle_since[NBUF];
 
 static void
@@ -112,7 +114,7 @@ bcache_stats_reset(void)
   unlock_all_buckets();
 }
 
-// Caller holds eviction_lock and all bucket locks.
+// Caller holds all bucket locks. Used only to verify apparent exhaustion.
 // Prefer unmapped buffers, then the oldest idle buffer.
 // Equal timestamps retain the lowest array index.
 static struct buf *
@@ -135,45 +137,34 @@ choose_victim(void)
   return victim;
 }
 
-// Caller holds eviction_lock. Find the oldest published idle timestamp.
-// Validate under the source and destination locks. On a race (or no
-// candidate), fall back to the original consistent all-bucket scan.
-static struct buf *
-lock_victim(uint dst, uint *src, int *all)
+// Scan without a global lock. Skip busy slots, prefer unused slots and
+// break timestamp ties by array order. Retry if another CPU wins the race.
+static int
+oldest_slot(uint64 *stamp)
 {
-  struct buf *b = 0;
-  uint64 oldest = 0;
-
+  int slot = -1;
+  *stamp = 0;
   for (int i = 0; i < NBUF; i++) {
-    struct buf *entry = &bcache.buf[i];
-    if (!entry->mapped) {
-      b = entry;
-      break;
-    }
-    uint64 stamp = __atomic_load_n(&idle_since[i], __ATOMIC_ACQUIRE);
-    if (stamp && (!b || stamp < oldest)) {
-      b = entry;
-      oldest = stamp;
+    uint64 hint = __atomic_load_n(&idle_since[i], __ATOMIC_RELAXED);
+    if (hint && (slot < 0 || hint < *stamp || hint == UNUSED_SLOT)) {
+      slot = i;
+      *stamp = hint;
+      if (hint == UNUSED_SLOT)
+        break;
     }
   }
+  return slot;
+}
 
-  if (b) {
-    *src = b->mapped ? cache_hash(b->dev, b->blockno) : dst;
-    if (*src < dst)
-      acquire(&bcache.bucket[*src].lock);
-    acquire(&bcache.bucket[dst].lock);
-    if (*src > dst)
-      acquire(&bcache.bucket[*src].lock);
-    if (b->refcnt == 0 && (!b->mapped || b->lastuse == oldest))
-      return b;
-    if (*src != dst)
-      release(&bcache.bucket[*src].lock);
-    release(&bcache.bucket[dst].lock);
-  }
-
-  *all = 1;
-  lock_all_buckets();
-  return choose_victim();
+static void
+unlock_pair(uint src, uint dst, int slot)
+{
+  if (src > dst)
+    release(&bcache.bucket[src].lock);
+  release(&bcache.bucket[dst].lock);
+  if (src < dst)
+    release(&bcache.bucket[src].lock);
+  release(&bcache.slot[slot]);
 }
 
 // Caller holds the old bucket lock.
@@ -206,7 +197,7 @@ drop_reference(struct buf *b)
     acquire(&lru_clock_lock);
 
     // Send error if lru_clock reaches max value.
-    if (lru_clock == ~(uint64)0) {
+    if (lru_clock == UNUSED_SLOT - 1) {
       panic("bcache: lru clock overflow");
     }
 
@@ -219,7 +210,6 @@ drop_reference(struct buf *b)
 void
 binit(void)
 {
-  initlock(&bcache.eviction_lock, "bcache.eviction");
   initlock(&lru_clock_lock, "bcache.clock");
   lru_clock = 0;
   memset(bucket_stats, 0, sizeof(bucket_stats));
@@ -240,7 +230,8 @@ binit(void)
     b->mapped = 0;
     b->hnext = 0;
     b->lastuse = 0;
-    idle_since[i] = 0;
+    idle_since[i] = UNUSED_SLOT;
+    initlock(&bcache.slot[i], "bcache.eviction");
     initsleeplock(&b->lock, "buffer");
   }
 }
@@ -283,10 +274,10 @@ record_lookup_hit(struct cache_stats *stats, enum cache_source source)
   }
 }
 
-// Success: returns a referenced, sleep-locked buffer.
+// Success: returns a referenced buffer without taking its sleeplock.
 // READ_AHEAD may return 0 when no buffer is available.
 static struct buf *
-bget_source(uint dev, uint blockno, enum cache_source source)
+bget_ref(uint dev, uint blockno, enum cache_source source)
 {
   uint index = cache_hash(dev, blockno);
   struct cache_stats *stats = &bucket_stats[index];
@@ -300,7 +291,6 @@ bget_source(uint dev, uint blockno, enum cache_source source)
     take_reference(b);
     record_lookup_hit(stats, source);
     release(&bcache.bucket[index].lock);
-    acquiresleep(&b->lock);
     return b;
   }
 
@@ -311,41 +301,63 @@ bget_source(uint dev, uint blockno, enum cache_source source)
     k01_after_miss();
 #endif
 
-  // Only the owner of eviction_lock can install or move a mapping.
-  uint src = index;
-  int all = 0;
-  acquire(&bcache.eviction_lock);
-  acquire(&bcache.bucket[index].lock);
+  for (;;) {
+    uint64 stamp;
+    int slot = oldest_slot(&stamp);
+    uint src = index;
+    if (slot < 0) {
+      // Only a consistent snapshot can establish true exhaustion.
+      lock_all_buckets();
+    } else {
+      acquire(&bcache.slot[slot]);
+      struct buf *v = &bcache.buf[slot];
+      if (v->mapped)
+        src = cache_hash(v->dev, v->blockno);
+      if (src < index)
+        acquire(&bcache.bucket[src].lock);
+      acquire(&bcache.bucket[index].lock);
+      if (src > index)
+        acquire(&bcache.bucket[src].lock);
+    }
 
-  // Another CPU may have inserted this block in the meantime.
-  b = lookup(index, dev, blockno);
-
-  if (b) {
+    // Every installer holds the destination bucket through publication.
+    b = lookup(index, dev, blockno);
+    if (b) {
 #if BCACHE_K01
-    if (dev == ROOTDEV && blockno == K01_BLOCK)
-      k01_rechecks++;
+      if (dev == ROOTDEV && blockno == K01_BLOCK)
+        k01_rechecks++;
 #endif
-    take_reference(b);
-    record_lookup_hit(stats, source);
-  } else {
-    // A missing mapping stays missing until we release eviction_lock.
-    release(&bcache.bucket[index].lock);
-    b = lock_victim(index, &src, &all);
+      take_reference(b);
+      record_lookup_hit(stats, source);
+      if (slot < 0)
+        unlock_all_buckets();
+      else
+        unlock_pair(src, index, slot);
+      return b;
+    }
 
-    if (b == 0) {
+    if (slot < 0) {
+      if (choose_victim()) {
+        unlock_all_buckets();
+        continue;
+      }
       if (source == READ_AHEAD) {
         stats->read_ahead_lookups++;
         stats->read_ahead_skips++;
       }
       unlock_all_buckets();
-      release(&bcache.eviction_lock);
-
       if (source == READ_AHEAD)
         return 0;
-
       panic("bget: no buffers");
     }
 
+    b = &bcache.buf[slot];
+    if (b->refcnt || (b->mapped && b->lastuse != stamp)) {
+      unlock_pair(src, index, slot);
+      continue;
+    }
+    // Invalidate the old hint before publishing the busy replacement.
+    __atomic_store_n(&idle_since[slot], 0, __ATOMIC_RELEASE);
     if (b->mapped)
       unlink_buffer(b);
 
@@ -369,21 +381,31 @@ bget_source(uint dev, uint blockno, enum cache_source source)
       stats->read_ahead_lookups++;
       stats->read_ahead_lookup_misses++;
     }
+    unlock_pair(src, index, slot);
+    return b;
   }
+}
 
-  if (all) {
-    unlock_all_buckets();
-  } else {
-    if (src > index)
-      release(&bcache.bucket[src].lock);
-    release(&bcache.bucket[index].lock);
-    if (src < index)
-      release(&bcache.bucket[src].lock);
-  }
-  release(&bcache.eviction_lock);
-
-  acquiresleep(&b->lock);
+static struct buf *
+bget_source(uint dev, uint blockno, enum cache_source source)
+{
+  struct buf *b = bget_ref(dev, blockno, source);
+  if (b)
+    acquiresleep(&b->lock);
   return b;
+}
+
+// Count device requests. One paired read transfers two blocks.
+static void
+count_read(struct buf *b, enum cache_source source)
+{
+  uint index = cache_hash(b->dev, b->blockno);
+  acquire(&bcache.bucket[index].lock);
+  if (source == DEMAND)
+    bucket_stats[index].demand_disk_reads++;
+  else
+    bucket_stats[index].read_ahead_disk_reads++;
+  release(&bcache.bucket[index].lock);
 }
 
 static struct buf *
@@ -395,15 +417,7 @@ bread_source(uint dev, uint blockno, enum cache_source source)
     return 0;
 
   if (!b->valid) {
-    // The held buffer reference keeps the mapping stable.
-    uint index = cache_hash(dev, blockno);
-    acquire(&bcache.bucket[index].lock);
-    if (source == DEMAND)
-      bucket_stats[index].demand_disk_reads++;
-    else
-      bucket_stats[index].read_ahead_disk_reads++;
-    release(&bcache.bucket[index].lock);
-
+    count_read(b, source);
     virtio_disk_rw(b, 0);
     b->valid = 1;
   }
@@ -421,6 +435,47 @@ struct buf *
 bread_ra(uint dev, uint blockno)
 {
   return bread_source(dev, blockno, READ_AHEAD);
+}
+
+// Both physical addresses were checked by the inode layer. Never wait
+// for a second sleeplock while holding the first. Return completed prefix.
+int
+prefetch_pair(uint dev, uint first)
+{
+  struct buf *a = bget_source(dev, first, READ_AHEAD);
+  if (!a)
+    return 0;
+  struct buf *b = bget_ref(dev, first + 1, READ_AHEAD);
+  if (b && !tryacquiresleep(&b->lock)) {
+    // The other user owns the contents. Drop only our temporary reference.
+    uint index = cache_hash(dev, first + 1);
+    acquire(&bcache.bucket[index].lock);
+    drop_reference(b);
+    release(&bcache.bucket[index].lock);
+    b = 0;
+  }
+  if (!a->valid) {
+    count_read(a, READ_AHEAD);
+    if (b && !b->valid) {
+      virtio_disk_read_pair(a, b);
+      b->valid = 1;
+#if READ_AHEAD_TRACE
+      printk("READ_AHEAD_PAIR first=%d second=%d\n", first, first + 1);
+#endif
+    } else {
+      virtio_disk_rw(a, 0);
+    }
+    a->valid = 1;
+  } else if (b && !b->valid) {
+    count_read(b, READ_AHEAD);
+    virtio_disk_rw(b, 0);
+    b->valid = 1;
+  }
+  // Release in stream order to preserve recency.
+  brelse(a);
+  if (b)
+    brelse(b);
+  return b ? 2 : 1;
 }
 
 void
@@ -590,7 +645,6 @@ check_mappings(void)
 {
   int seen[NBUF] = {0};
 
-  acquire(&bcache.eviction_lock);
   lock_all_buckets();
   for (uint i = 0; i < NB_BUCKET; i++) {
     for (struct buf *b = bcache.bucket[i].head; b; b = b->hnext) {
@@ -614,7 +668,6 @@ check_mappings(void)
     }
   }
   unlock_all_buckets();
-  release(&bcache.eviction_lock);
 }
 
 #if BCACHE_K01
@@ -788,7 +841,6 @@ bcache_selftest(void)
     if (i != newer)
       brelse(held[i]);
   }
-  acquire(&bcache.eviction_lock);
   lock_all_buckets();
 
   for (int i = 0; i < NBUF; i++) {
@@ -802,7 +854,7 @@ bcache_selftest(void)
     b->dev = 0;
     b->blockno = 0;
     b->lastuse = 0;
-    idle_since[i] = 0;
+    idle_since[i] = UNUSED_SLOT;
     b->hnext = 0;
   }
 
@@ -814,7 +866,6 @@ bcache_selftest(void)
   release(&lru_clock_lock);
 
   unlock_all_buckets();
-  release(&bcache.eviction_lock);
 
   printk("BCACHE SELFTEST PASSED\n");
 }
