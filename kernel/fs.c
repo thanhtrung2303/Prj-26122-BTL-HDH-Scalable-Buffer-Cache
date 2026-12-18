@@ -580,6 +580,7 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
   if (off > ip->size || off + n < off) {
     f->ra_has_history = 0;
     f->ra_seq_blocks = 0;
+    f->ra_prefetch_end = 0;
     return 0;
   }
 
@@ -587,6 +588,7 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
   if (off >= ip->size) {
     f->ra_has_history = 0;
     f->ra_seq_blocks = 0;
+    f->ra_prefetch_end = 0;
     return 0;
   }
 
@@ -603,6 +605,7 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
     if (addr == 0) {
       f->ra_has_history = 0;
       f->ra_seq_blocks = 0;
+      f->ra_prefetch_end = 0;
       break;
     }
 
@@ -613,6 +616,7 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
       brelse(bp);
       f->ra_has_history = 0;
       f->ra_seq_blocks = 0;
+      f->ra_prefetch_end = 0;
       tot = -1;
       break;
     }
@@ -623,6 +627,7 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
     // Update sequential-read history only after successful copyout.
     if (!f->ra_has_history || chunk_off != f->ra_next_off) {
       f->ra_seq_blocks = 1;
+      f->ra_prefetch_end = 0;
     } else if (bn == f->ra_last_block) {
       // Another read within the same logical block.
     } else if (bn == f->ra_last_block + 1) {
@@ -630,42 +635,45 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
         f->ra_seq_blocks++;
     } else {
       f->ra_seq_blocks = 1;
+      f->ra_prefetch_end = 0;
     }
 
     f->ra_has_history = 1;
     f->ra_last_block = bn;
     f->ra_next_off = chunk_off + m;
 
-    // Prefetch the next blocks after detecting sequential access.
-    if (f->ra_seq_blocks >= READ_AHEAD_BLOCKS) {
+    // Refill a two-block window only once the reader reaches its end.
+    // Logical neighbors need not be adjacent on disk.
+    uint blocks = ip->size / BSIZE + (ip->size % BSIZE != 0);
+    if (f->ra_seq_blocks >= READ_AHEAD_BLOCKS && bn + 1 < blocks &&
+        bn + 1 >= f->ra_prefetch_end) {
+      uint first = bmap_lookup_ra(ip, bn + 1);
+      if (!first)
+        continue;
+      uint second = bn + 2 < blocks ? bmap_lookup_ra(ip, bn + 2) : 0;
 #if READ_AHEAD_TRACE
       printk("READ_AHEAD_TRIGGER inode=%d block=%d window=%d\n", ip->inum, bn,
              READ_AHEAD_BLOCKS);
+      printk("READ_AHEAD_DATA inode=%d block=%d slot=1\n", ip->inum, bn + 1);
+      if (second)
+        printk("READ_AHEAD_DATA inode=%d block=%d slot=2\n", ip->inum, bn + 2);
 #endif
-
-      uint ra_bn;
-      uint ra_addr;
-      uint i;
-
-      for (i = 1; i <= READ_AHEAD_BLOCKS; i++) {
-        ra_bn = bn + i;
-
-        // Do not prefetch beyond the end of the file.
-        if (ra_bn >= ip->size / BSIZE + (ip->size % BSIZE != 0))
-          break;
-
-        // Look up existing blocks without allocating new ones.
-        ra_addr = bmap_lookup_ra(ip, ra_bn);
-        if (ra_addr == 0)
-          break;
-#if READ_AHEAD_TRACE
-        printk("READ_AHEAD_DATA inode=%d block=%d slot=%d\n", ip->inum, ra_bn,
-               i);
-#endif
-        bp = bread_ra(ip->dev, ra_addr);
-        if (bp == 0)
-          break;
+      if (second && second == first + 1) {
+        int done = prefetch_pair(ip->dev, first);
+        f->ra_prefetch_end = bn + 1 + done;
+      } else {
+        bp = bread_ra(ip->dev, first);
+        if (!bp)
+          continue;
         brelse(bp);
+        f->ra_prefetch_end = bn + 2;
+        if (second) {
+          bp = bread_ra(ip->dev, second);
+          if (bp) {
+            brelse(bp);
+            f->ra_prefetch_end++;
+          }
+        }
       }
     }
 #endif
