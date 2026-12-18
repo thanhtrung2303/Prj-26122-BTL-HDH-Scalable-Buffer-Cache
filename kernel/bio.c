@@ -31,6 +31,18 @@ static struct cache_stats bucket_stats[NB_BUCKET];
 static struct spinlock lru_clock_lock;
 static uint64 lru_clock;
 
+// An idle timestamp is a hint, never permission to reuse a buffer.
+#define UNUSED_SLOT (~(uint64)0)
+static uint64 idle_since[NBUF];
+
+static void
+take_reference(struct buf *b)
+{
+  if (b->refcnt == 0)
+    __atomic_store_n(&idle_since[b - bcache.buf], 0, __ATOMIC_RELEASE);
+  b->refcnt++;
+}
+
 static uint
 cache_hash(uint dev, uint blockno)
 {
@@ -153,11 +165,12 @@ drop_reference(struct buf *b)
     acquire(&lru_clock_lock);
 
     // Send error if lru_clock reaches max value.
-    if (lru_clock == ~(uint64)0) {
+    if (lru_clock == UNUSED_SLOT - 1) {
       panic("bcache: lru clock overflow");
     }
 
     b->lastuse = ++lru_clock;
+    __atomic_store_n(&idle_since[b - bcache.buf], b->lastuse, __ATOMIC_RELEASE);
     release(&lru_clock_lock);
   }
 }
@@ -186,6 +199,7 @@ binit(void)
     b->mapped = 0;
     b->hnext = 0;
     b->lastuse = 0;
+    idle_since[i] = UNUSED_SLOT;
     initsleeplock(&b->lock, "buffer");
   }
 }
@@ -242,7 +256,7 @@ bget_source(uint dev, uint blockno, enum cache_source source)
   b = lookup(index, dev, blockno);
 
   if (b) {
-    b->refcnt++;
+    take_reference(b);
     record_lookup_hit(stats, source);
     release(&bcache.bucket[index].lock);
     acquiresleep(&b->lock);
@@ -268,7 +282,7 @@ bget_source(uint dev, uint blockno, enum cache_source source)
     if (dev == ROOTDEV && blockno == K01_BLOCK)
       k01_rechecks++;
 #endif
-    b->refcnt++;
+    take_reference(b);
     record_lookup_hit(stats, source);
   } else {
     b = choose_victim();
@@ -287,6 +301,7 @@ bget_source(uint dev, uint blockno, enum cache_source source)
       panic("bget: no buffers");
     }
 
+    __atomic_store_n(&idle_since[b - bcache.buf], 0, __ATOMIC_RELEASE);
     if (b->mapped)
       unlink_buffer(b);
 
@@ -319,6 +334,19 @@ bget_source(uint dev, uint blockno, enum cache_source source)
   return b;
 }
 
+// Count device requests. One paired read transfers two blocks.
+static void
+count_read(struct buf *b, enum cache_source source)
+{
+  uint index = cache_hash(b->dev, b->blockno);
+  acquire(&bcache.bucket[index].lock);
+  if (source == DEMAND)
+    bucket_stats[index].demand_disk_reads++;
+  else
+    bucket_stats[index].read_ahead_disk_reads++;
+  release(&bcache.bucket[index].lock);
+}
+
 static struct buf *
 bread_source(uint dev, uint blockno, enum cache_source source)
 {
@@ -328,15 +356,7 @@ bread_source(uint dev, uint blockno, enum cache_source source)
     return 0;
 
   if (!b->valid) {
-    // The held buffer reference keeps the mapping stable.
-    uint index = cache_hash(dev, blockno);
-    acquire(&bcache.bucket[index].lock);
-    if (source == DEMAND)
-      bucket_stats[index].demand_disk_reads++;
-    else
-      bucket_stats[index].read_ahead_disk_reads++;
-    release(&bcache.bucket[index].lock);
-
+    count_read(b, source);
     virtio_disk_rw(b, 0);
     b->valid = 1;
   }
@@ -735,6 +755,7 @@ bcache_selftest(void)
     b->dev = 0;
     b->blockno = 0;
     b->lastuse = 0;
+    idle_since[i] = UNUSED_SLOT;
     b->hnext = 0;
   }
 
