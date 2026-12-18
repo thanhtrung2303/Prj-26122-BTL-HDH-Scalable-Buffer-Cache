@@ -456,6 +456,47 @@ bread_ra(uint dev, uint blockno)
   return bread_source(dev, blockno, READ_AHEAD);
 }
 
+// Both physical addresses were checked by the inode layer. Never wait
+// for a second sleeplock while holding the first. Return completed prefix.
+int
+prefetch_pair(uint dev, uint first)
+{
+  struct buf *a = bget_source(dev, first, READ_AHEAD);
+  if (!a)
+    return 0;
+  struct buf *b = bget_ref(dev, first + 1, READ_AHEAD);
+  if (b && !tryacquiresleep(&b->lock)) {
+    // The other user owns the contents. Drop only our temporary reference.
+    uint index = cache_hash(dev, first + 1);
+    acquire(&bcache.bucket[index].lock);
+    drop_reference(b);
+    release(&bcache.bucket[index].lock);
+    b = 0;
+  }
+  if (!a->valid) {
+    count_read(a, READ_AHEAD);
+    if (b && !b->valid) {
+      virtio_disk_read_pair(a, b);
+      b->valid = 1;
+#if READ_AHEAD_TRACE
+      printk("READ_AHEAD_PAIR first=%d second=%d\n", first, first + 1);
+#endif
+    } else {
+      virtio_disk_rw(a, 0);
+    }
+    a->valid = 1;
+  } else if (b && !b->valid) {
+    count_read(b, READ_AHEAD);
+    virtio_disk_rw(b, 0);
+    b->valid = 1;
+  }
+  // Release in stream order to preserve recency.
+  brelse(a);
+  if (b)
+    brelse(b);
+  return b ? 2 : 1;
+}
+
 void
 bwrite(struct buf *b)
 {

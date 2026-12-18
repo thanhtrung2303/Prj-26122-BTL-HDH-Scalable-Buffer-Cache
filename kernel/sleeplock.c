@@ -38,6 +38,19 @@ acquiresleep(struct sleeplock *lk)
   release(&lk->lk);
 }
 
+int
+tryacquiresleep(struct sleeplock *lk)
+{
+  acquire(&lk->lk);
+  int ok = !lk->locked;
+  if (ok) {
+    lk->locked = 1;
+    lk->pid = myproc()->pid;
+  }
+  release(&lk->lk);
+  return ok;
+}
+
 void
 releasesleep(struct sleeplock *lk)
 {

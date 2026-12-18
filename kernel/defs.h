@@ -17,6 +17,7 @@ void            bcache_stats_snapshot(struct cache_stats*);
 void            bcache_stats_reset(void);
 struct buf*     bread(uint, uint);
 struct buf*     bread_ra(uint, uint);
+int             prefetch_pair(uint, uint);
 void            bcache_selftest(void);
 void            bcache_k01(void);
 void            bcache_k01_child(void);
@@ -134,6 +135,7 @@ void            pop_off(void);
 
 // sleeplock.c
 void            acquiresleep(struct sleeplock*);
+int             tryacquiresleep(struct sleeplock*);
 void            releasesleep(struct sleeplock*);
 int             holdingsleep(struct sleeplock*);
 void            initsleeplock(struct sleeplock*, char*);
@@ -197,6 +199,7 @@ void            plic_complete(int);
 // virtio_disk.c
 void            virtio_disk_init(void);
 void            virtio_disk_rw(struct buf *, int);
+void            virtio_disk_read_pair(struct buf *, struct buf *);
 void            virtio_disk_intr(void);
 
 // number of elements in fixed-size array

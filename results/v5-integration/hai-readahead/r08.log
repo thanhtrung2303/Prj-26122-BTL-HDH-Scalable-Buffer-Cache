@@ -1,0 +1,4 @@
+R08_OUTPUT=results/week07/cpus4/r08-20261218-130652-6fzfe1n_
+R08 C0 PASS: 0 triggers; 0 data events; 0 read-ahead lookups; 0 read-ahead disk reads
+R08 C1 PASS: 14 triggers; 28 data events; 36 read-ahead lookups; 0 read-ahead disk reads
+SUMMARY=results/week07/cpus4/r08-20261218-130652-6fzfe1n_/summary.md

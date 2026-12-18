@@ -39,6 +39,7 @@ filealloc(void)
       f->ra_next_off = 0;
       f->ra_last_block = 0;
       f->ra_seq_blocks = 0;
+      f->ra_prefetch_end = 0;
       release(&ftable.lock);
       return f;
     }
@@ -174,6 +175,7 @@ filewrite(struct file *f, uint64 addr, int n)
       f->ra_next_off = 0;
       f->ra_last_block = 0;
       f->ra_seq_blocks = 0;
+      f->ra_prefetch_end = 0;
       if ((r = writei(f->ip, 1, addr + i, f->off, n1)) > 0)
         f->off += r;
       iunlock(f->ip);

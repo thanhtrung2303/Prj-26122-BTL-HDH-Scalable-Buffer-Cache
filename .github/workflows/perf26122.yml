@@ -1,0 +1,39 @@
+name: Cache 26122 evidence
+on:
+  push:
+    branches: ['perf/26122-cache-v5']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu qemu-system-misc bc
+      - run: touch "$RUNNER_TEMP/start26122"
+      - run: python3 scripts/perf26122.py --runs 10 --output evidence/perf
+      - if: always()
+        run: python3 scripts/quang_cpus4.py --suite kernel --sha HEAD --output evidence/kernel
+      - if: always()
+        run: python3 scripts/quang_cpus4.py --suite stress --sha HEAD --output evidence/stress
+      - if: always()
+        run: python3 scripts/check_pair26122.py --cpus 1 --output evidence/pair1
+      - if: always()
+        run: python3 scripts/check_pair26122.py --cpus 4 --output evidence/pair4
+      - if: always()
+        run: python3 scripts/week7_r08.py
+      - if: always()
+        run: make test
+      - if: always()
+        run: |
+          mkdir -p evidence/checks
+          find results/week07/cpus4 -mindepth 1 -maxdepth 1 -type d -newer "$RUNNER_TEMP/start26122" -exec cp -r {} evidence/checks/ \;
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cache-26122-evidence
+          path: evidence/
