@@ -1,13 +1,13 @@
 name: Cache 26122 evidence
 on:
   push:
-    branches: ['perf/26122-cache-v3']
+    branches: ['perf/26122-cache-v4']
 permissions:
   contents: read
 jobs:
   measure:
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,9 @@ jobs:
       - if: always()
         run: python3 scripts/quang_cpus4.py --suite stress --sha HEAD --output evidence/stress
       - if: always()
-        run: python3 scripts/check_pair26122.py --output evidence/pair
+        run: python3 scripts/check_pair26122.py --cpus 1 --output evidence/pair1
+      - if: always()
+        run: python3 scripts/check_pair26122.py --cpus 4 --output evidence/pair4
       - if: always()
         run: python3 scripts/week7_r08.py
       - if: always()

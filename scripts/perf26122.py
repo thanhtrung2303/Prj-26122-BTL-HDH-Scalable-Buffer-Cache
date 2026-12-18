@@ -6,30 +6,30 @@ import re
 import shlex
 import statistics as st
 import subprocess as sp
-import sys
+import shutil
 import tempfile
 from pathlib import Path
 
 import quang_cpus4 as q
 import quang_week06 as w
 
-V2 = "5ed1ae77451e3d12fb9ac8a98d69d22cdab87cc0"
+V3 = "d234f4336f664043a2a5494dd68cfd50d61ce297"
 
 
-def p02(dest, version, sha, config, run, kernel, disk):
-    cmd = w.qemu_args(kernel, disk, 4)
+def p02(dest, version, sha, config, run, kernel, disk, cpus):
+    cmd = w.qemu_args(kernel, disk, cpus)
     name = f"{version}-{config}-r{run:02}.log"
     with (dest / name).open("xb", buffering=0) as log:
         def note(line):
             log.write(f"\n[host {w.utc()}] {line}\n".encode())
-        note(f"source={sha} CPUS=4 RA={config[-1]} SELFTEST=0 run={run}")
+        note(f"source={sha} CPUS={cpus} RA={config[-1]} SELFTEST=0 run={run}")
         note(f"kernel_sha256={w.sha256(kernel)} fs_sha256={w.sha256(disk)}")
         note(shlex.join(cmd))
         p = sp.Popen(cmd, stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.STDOUT, bufsize=0)
         c = w.Console(p, log, 180)
         try:
             boot = c.until(b"$ ").decode(errors="replace")
-            q.require(sorted(re.findall(r"^hart (\d+) starting$", boot, re.M)) == ["1","2","3"], "boot")
+            q.require(sorted(re.findall(r"^hart (\d+) starting$", boot, re.M)) == list(map(str, range(1, cpus))) and "init: starting sh" in boot, "boot")
             q.check_lines(q.shell(c, "p02bench setup"), ["p02bench: created p02data, size=98304 bytes"])
             output = q.shell(c, "p02bench run")
             q.check_lines(output, ["P02_RESULT", "passes: 200", "bytes_read: 19660800"])
@@ -42,7 +42,7 @@ def p02(dest, version, sha, config, run, kernel, disk):
             q.require(v["demand_disk_reads"] + v["read_ahead_disk_reads"] == v["total_disk_reads"], "disk mismatch")
             q.require((v["read_ahead_lookups"] > 0) == (config == "C1"), "RA mismatch")
             note("benchmark_status: PASS")
-            return dict(version=version, sha=sha, config=config, run=run, log=name, **v)
+            return dict(cpus=cpus, version=version, sha=sha, config=config, run=run, log=name, **v)
         except Exception as exc:
             note(f"FAIL: {exc}")
             raise
@@ -59,105 +59,167 @@ def p02(dest, version, sha, config, run, kernel, disk):
             p.stdout.close()
 
 
-def summarize(out, n):
-    lines = ["# Kết quả đo trên 4 CPU", "", "Mỗi dòng ghi trung bình ± độ lệch chuẩn mẫu và trung vị.",
-             "", "| Bản | Cấu hình | Chỉ số | Pha | n | TB ± s | Trung vị |",
-             "|---|---|---|---|---:|---:|---:|"]
-    metrics = {}
-    def add(version, config, metric, phase, values):
-        x = list(map(float, values))
-        metrics[version, config, metric, phase] = x
-        q.require(len(x) == n, "incomplete samples")
-        lines.append(f"| {version} | {config} | {metric} | {phase} | {n} | "
-                     f"{st.mean(x):.3f} ± {st.stdev(x):.3f} | {st.median(x):.3f} |")
-    for version in ("V2", "V3"):
-        with (out/version/"samples.csv").open() as f:
-            data = list(csv.DictReader(f))
-        q.require(len(data) == 8*n and all(r["status"] == "PASS" for r in data), "bench failure")
-        for test, key in [("P01", "mib_s"), ("P04", "total_failed"), ("P04", "total_acquires"),
-                          ("P04", "bucket_failed"), ("P04", "eviction_failed"), ("P04", "lru_clock_failed")]:
-            for phase in ("cold", "warm"):
-                for config in ("B0", "C0"):
-                    add(version, config, test+" "+key, phase,
-                        [r[key] for r in data if (r["test"],r["phase"],r["config"]) == (test,phase,config)])
-    with (out/"p02.csv").open() as f:
+def rotate(seq, i):
+    start = i % len(seq)
+    return seq[start:] + seq[:start]
+
+
+def build_images(out, tmp, refs, cpus, prefix):
+    # Keep only the executables and initial disks, one disposable checkout at a time.
+    images = {}
+    shared = tmp / "common.img"
+    for version, sha in refs.items():
+        kinds = [("P04", "B0" if version == "B0" else "C0"),
+                 ("P01", "B0" if version == "B0" else "C0")]
+        if version != "B0":
+            kinds += [("P02", "C0"), ("P02", "C1")]
+        for test, cfg in kinds:
+            with tempfile.TemporaryDirectory(dir=tmp) as td:
+                kernel, disk = q.prepare(Path(td), out, cfg, test, sha, refs["V4"], prefix, cpus)
+                stem = tmp / f"{version}-{test}-{cfg}"
+                exe = Path(shutil.copyfile(kernel, stem.with_suffix(".elf")))
+                if test == "P02":
+                    image = Path(shutil.copyfile(disk, stem.with_suffix(".img")))
+                else:
+                    if version == "B0" and test == "P04":
+                        shutil.copyfile(disk, shared)
+                    q.require(shared.is_file(), "missing common image")
+                    image = shared
+                images[version, test, cfg] = (exe, image)
+    return images
+
+
+def series(out, cpus, n, refs, prefix):
+    out.mkdir()
+    with tempfile.TemporaryDirectory(prefix="xv6-v4-") as td:
+        images = build_images(out, Path(td), refs, cpus, prefix)
+        disks = {img: w.sha256(img) for _, img in images.values()}
+        w.write_json(out/"images.json", {
+            "/".join(key): {"kernel": w.sha256(k), "disk": disks[d], "sha": refs[key[0]]}
+            for key, (k, d) in images.items()})
+        with (out/"samples.csv").open("x", newline="") as f, (out/"p02.csv").open("x", newline="") as g:
+            writer = csv.DictWriter(f, fieldnames=["version"] + w.COLUMNS)
+            writer.writeheader()
+            seq = None
+            for i in range(n):
+                for case in (("P01","P04") if i % 2 == 0 else ("P04","P01")):
+                    for ver in rotate(list(refs), i + int(case == "P04")):
+                        cfg = "B0" if ver == "B0" else "C0"
+                        rows = q.run_case(out, cfg, refs[ver], case, cpus, i+1, *images[ver,case,cfg], 180)
+                        for row in rows:
+                            writer.writerow(dict(version=ver, **row))
+                        f.flush()
+                        q.require(len(rows) == 2 and all(r["status"] == "PASS" for r in rows),
+                                  f"{case} failure: {rows}")
+                order = [("V3","C0"), ("V4","C1"), ("V3","C1"), ("V4","C0")]
+                for ver, cfg in rotate(order, i):
+                    row = p02(out, ver, refs[ver], cfg, i+1, *images[ver,"P02",cfg], cpus)
+                    if seq is None:
+                        seq = csv.DictWriter(g, fieldnames=list(row))
+                        seq.writeheader()
+                    seq.writerow(row)
+                    g.flush()
+                    print(cpus, ver, cfg, i+1, row["elapsed_ticks"], "ticks", flush=True)
+        q.require(all(w.sha256(k) == v for k, v in disks.items()), "disk changed")
+
+
+def summarize(out, n, cpus):
+    with (out/"samples.csv").open() as f:
         data = list(csv.DictReader(f))
-    for version in ("V2", "V3"):
-        for config in ("C0", "C1"):
-            for key in ("elapsed_ticks", "read_ahead_lookups", "total_disk_reads"):
-                add(version, config, "P02 "+key, "seq",
-                    [r[key] for r in data if (r["version"],r["config"]) == (version,config)])
-    lines += ["", "V2 và V3 có lần đo B0 riêng. P01 càng cao càng tốt. P04 và thời gian P02 càng thấp càng tốt.",
-              "So sánh C0 với C1 trong cùng phiên bản để đánh giá đọc trước. Xem manifest.json để đối chiếu SHA."]
-    lines += ["", "V3 đếm yêu cầu đọc đĩa. Một yêu cầu có thể nạp hai khối liền nhau.",
-              "P04 gộp các khóa theo buffer vào cùng nhóm eviction. So sánh tổng failed.",
-              "", "## Kiểm tra mục tiêu V3", "",
-              "| Phép đo | Đối chứng | V3 | Thay đổi | Kết quả |",
-              "|---|---:|---:|---:|---|"]
-    def compare(label, old, new, lower):
-        ok = new < old if lower else new > old
-        pct = f"{(new/old-1)*100:+.2f}%" if old else "n/a"
-        lines.append(f"| {label} | {old:.3f} | {new:.3f} | {pct} | "
-                     f"{'Đạt' if ok else 'Chưa đạt'} |")
-    for phase in ("cold", "warm"):
-        for metric, lower in [("P04 total_failed", True), ("P01 mib_s", False)]:
-            compare(metric+" "+phase+" (B0 → C0, TB)",
-                    st.mean(metrics["V3","B0",metric,phase]),
-                    st.mean(metrics["V3","C0",metric,phase]), lower)
-    compare("P02 tick (C0 → C1, trung vị)",
-            st.median(metrics["V3","C0","P02 elapsed_ticks","seq"]),
-            st.median(metrics["V3","C1","P02 elapsed_ticks","seq"]), True)
-    lines += ["", "Đạt chỉ cho biết chiều thay đổi trong các mẫu trên máy này. "
-              "Xem độ lệch chuẩn trước khi kết luận. PASS của runner xác nhận phép đo hợp lệ."]
-    summary = "\n".join(lines) + "\n"
-    (out/"summary.md").write_text(summary)
-    print(summary)
+    with (out/"p02.csv").open() as f:
+        seq = list(csv.DictReader(f))
+    q.require(len(data) == 12*n and len(seq) == 4*n, "wrong sample count")
+    q.require(all(r["status"] == "PASS" and int(r["bytes"]) == w.PAYLOAD for r in data), "P01/P04 failed")
+    q.require(all(int(r["cpus"]) == cpus for r in data+seq), "CPU mismatch")
+    q.require(all(int(r["passes"]) == 200 and int(r["bytes_read"]) == 19660800 for r in seq), "P02 bytes")
+    lines = [f"# xv6-riscv · {cpus} CPU · {n} lần mỗi điểm", "",
+             "| Chỉ số | Pha | Bản | TB ± độ lệch chuẩn mẫu | Trung vị |",
+             "|---|---|---|---:|---:|"]
+    metrics = {}
+    def add(test, key, phase, label, rows):
+        q.require(sorted(int(r["run" if test == "P02" else "repeat"]) for r in rows)
+                  == list(range(1,n+1)), "missing or duplicate run")
+        values = [float(r[key]) for r in rows]
+        metrics[test, key, phase, label] = values
+        lines.append(f"| {test} {key} | {phase} | {label} | {st.mean(values):.3f} ± "
+                     f"{st.stdev(values):.3f} | {st.median(values):.3f} |")
+    for test, keys in [("P01", ["mib_s"]), ("P04", ["total_failed", "total_acquires",
+                     "bucket_failed", "eviction_failed", "lru_clock_failed"])]:
+        for key in keys:
+            for phase in ("cold","warm"):
+                for ver in ("B0","V3","V4"):
+                    add(test, key, phase, ver, [r for r in data if
+                        (r["test"],r["phase"],r["version"]) == (test,phase,ver)])
+    for key in ("elapsed_ticks","read_ahead_lookups","total_disk_reads"):
+        for ver in ("V3","V4"):
+            for cfg in ("C0","C1"):
+                add("P02", key, "seq", ver+"-"+cfg, [r for r in seq if
+                    (r["version"],r["config"]) == (ver,cfg)])
+    summary = [f"## {cpus} CPU", "", "| Chỉ số | So sánh | Trước | Sau | Thay đổi | Nhận xét |",
+               "|---|---|---:|---:|---:|---|"]
+    def compare(test, key, phase, a, b, lower, fn=st.mean):
+        x, y = (fn(metrics[test,key,phase,k]) for k in (a,b))
+        change = f"{(y/x-1)*100:+.2f}%" if x else "n/a"
+        result = "Bằng nhau" if x == y else ("Tốt hơn" if (y < x) == lower else "Kém hơn")
+        if test == "P04" and cpus == 1:
+            result = "Đối chứng 1 CPU"
+        summary.append(f"| {test} {phase} | {a} → {b} | {x:.3f} | {y:.3f} | {change} | {result} |")
+    for phase in ("cold","warm"):
+        for test, key, lower in [("P01","mib_s",False), ("P04","total_failed",True)]:
+            for old in ("B0","V3"):
+                compare(test,key,phase,old,"V4",lower)
+    for a,b in [("V3-C0","V3-C1"), ("V4-C0","V4-C1"), ("V3-C1","V4-C1")]:
+        compare("P02","elapsed_ticks","seq",a,b,True,st.median)
+    (out/"summary.md").write_text("\n".join(lines+[""]+summary)+"\n")
+    return summary, metrics
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--output", required=True, type=Path)
-    ap.add_argument("--runs", type=int, default=5)
-    ap.add_argument("--previous", default=V2, help="V2 commit (including local patch reproduction)")
+    ap.add_argument("--output", type=Path, required=True)
+    ap.add_argument("--runs", type=int, default=10)
+    ap.add_argument("--previous", default=V3)
     args = ap.parse_args()
     n = args.runs
     q.require(n >= 5, "need at least five samples")
     out = args.output.resolve()
     os.chdir(w.ROOT)
-    refs = {"V2": w.output(["git","rev-parse",args.previous+"^{commit}"]), "V3": w.output(["git","rev-parse","HEAD"])}
-    q.require(refs["V2"] != refs["V3"], "V2 and V3 resolve to the same commit")
     prefix = os.getenv("TOOLPREFIX","riscv64-linux-gnu-")
+    refs = {"B0": q.B0, "V3": w.output(["git","rev-parse",args.previous+"^{commit}"]),
+            "V4": w.output(["git","rev-parse","HEAD"])}
+    q.require(len(set(refs.values())) == 3, "expected three distinct commits")
+    for sha in refs.values():
+        w.output(["git","cat-file","-e",sha+"^{commit}"])
     tools = {t:w.output([t,"--version"]).splitlines()[0] for t in
              ("qemu-system-riscv64", prefix+"gcc", "make", "git")}
-    for sha in (*refs.values(), q.B0):
-        w.output(["git","cat-file","-e",sha+"^{commit}"])
-    hashes = [w.output(["git","rev-parse",s+":user/p02bench.c"]) for s in refs.values()]
-    q.require(hashes[0] == hashes[1], "P02 program changed")
+    fixed = ["user/p02bench.c","tests/week06/w6bench.c","tests/week06/p04-locks.patch"]
+    for path in fixed:
+        q.require(w.output(["git","rev-parse",refs["V3"]+":"+path]) ==
+                  w.output(["git","rev-parse",refs["V4"]+":"+path]), "fixture changed: "+path)
     out.mkdir(parents=True, exist_ok=False)
-    w.write_json(out/"manifest.json", dict(start=w.utc(), refs=refs, B0=q.B0, tools=tools,
-                 samples=n, cpus=4, p02_git_blob=hashes[0], runner=w.sha256(Path(__file__))))
-    for version, sha in refs.items():
-        sp.run([sys.executable,"scripts/quang_cpus4.py","--suite","bench","--sha",sha,
-                "--bench-repeats",str(n),"--output",str(out/version)],check=True)
-    with tempfile.TemporaryDirectory() as tmp, (out/"p02.csv").open("x",newline="") as f:
-        images = {}
-        for version, sha in refs.items():
-            tree = Path(tmp)/version
-            tree.mkdir()
-            for config in ("C0","C1"):
-                images[version,config] = q.prepare(tree,out,config,"P02",sha,sha,prefix)
-        writer = None
-        order = list(images)
-        for i in range(n):
-            for version,config in order[i%4:]+order[:i%4]:
-                row = p02(out,version,refs[version],config,i+1,*images[version,config])
-                if writer is None:
-                    writer = csv.DictWriter(f,fieldnames=list(row))
-                    writer.writeheader()
-                writer.writerow(row)
-                f.flush()
-                print(version,config,i+1,row["elapsed_ticks"],"ticks",flush=True)
-    summarize(out,n)
+    w.write_json(out/"manifest.json", dict(start=w.utc(), refs=refs, tools=tools, samples=n,
+                 cpus=[1,4], hashes={s:w.sha256(Path(s)) for s in fixed+["scripts/perf26122.py",
+                 "scripts/quang_week06.py","scripts/quang_cpus4.py"]}))
+    summary = ["# So sánh B0, V3 và V4", "",
+               "P01 dùng MiB/s trung bình. P04 dùng số lần thử khóa thất bại trung bình. "
+               "Hai phép đo dùng cùng ảnh đĩa, đọc trước tắt. P02 dùng trung vị tick khi tắt (C0) và bật (C1).",
+               "P04 trên 1 CPU thường bằng 0. Đánh giá tranh chấp trên 4 CPU. "
+               "Các nhận xét chỉ mô tả chiều thay đổi, cần xem độ phân tán trong từng thư mục.", ""]
+    metrics = {}
+    for cpus in (1,4):
+        sub = out/f"cpus{cpus}"
+        series(sub, cpus, n, refs, prefix)
+        lines, metrics[cpus] = summarize(sub, n, cpus)
+        summary.extend(lines+[""])
+    summary += ["## Tỷ số thông lượng P01 với cùng 4 tiến trình đọc", "",
+                "| Bản | Pha | 1 CPU | 4 CPU | 4 CPU / 1 CPU |", "|---|---|---:|---:|---:|"]
+    for label in ("B0","V3","V4"):
+        for phase in ("cold","warm"):
+            x,y = [st.mean(metrics[c]["P01","mib_s",phase,label]) for c in (1,4)]
+            summary.append(f"| {label} | {phase} | {x:.3f} | {y:.3f} | {y/x:.3f}× |")
+    report = "\n".join(summary)+"\n"
+    (out/"summary.md").write_text(report)
+    print(report)
 
 
 if __name__ == "__main__":

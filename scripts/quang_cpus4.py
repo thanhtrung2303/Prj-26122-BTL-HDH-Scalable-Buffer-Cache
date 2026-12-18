@@ -36,13 +36,13 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def prepare(temp, dest, config, kind, sha, candidate, toolprefix):
+def prepare(temp, dest, config, kind, sha, candidate, toolprefix, cpus=4):
     tree = temp / (config + "-" + kind)
     sp.run(["git", "clone", "-q", "--shared", "--no-checkout", str(ROOT), str(tree)], check=True)
     sp.run(["git", "checkout", "-q", "--detach", sha], cwd=tree, check=True)
     require(w6.output(["git", "rev-parse", "HEAD"], tree) == sha and
             not w6.output(["git", "status", "--porcelain"], tree), "source mismatch")
-    make = ["make", "-j4", "CPUS=4", f"TOOLPREFIX={toolprefix}"]
+    make = ["make", "-j4", f"CPUS={cpus}", f"TOOLPREFIX={toolprefix}"]
     if config != "B0":
         make += [f"RA={int(config == 'C1')}", f"SELFTEST={int(kind == 'K')}"]
     name = f"{sha[:12]}-{config}-build-{kind}.log"
@@ -51,7 +51,7 @@ def prepare(temp, dest, config, kind, sha, candidate, toolprefix):
             print("$", shlex.join(map(str, cmd)), file=log)
             sp.run(cmd, cwd=tree, stdout=log, stderr=sp.STDOUT, check=True, timeout=240)
 
-        print(f"source={sha} config={config} kind={kind} CPUS=4 checkout=clean", file=log)
+        print(f"source={sha} config={config} kind={kind} CPUS={cpus} checkout=clean", file=log)
         if kind == "K":
             run(["git", "apply", str(KPATCH)])
         elif kind == "P04":

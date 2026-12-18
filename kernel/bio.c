@@ -17,7 +17,7 @@
 struct cache_bucket {
   struct spinlock lock;
   struct buf *head;
-};
+} __attribute__((aligned(64)));
 
 static struct {
   struct spinlock slot[NBUF];

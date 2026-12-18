@@ -54,6 +54,7 @@ static struct disk {
   // one-for-one with descriptors, for convenience.
   struct virtio_blk_req ops[NUM];
 
+  uint desc_waiters; // Protected by vdisk_lock.
   struct spinlock vdisk_lock;
 
 } disk;
@@ -178,7 +179,6 @@ free_desc(int i)
   disk.desc[i].flags = 0;
   disk.desc[i].next = 0;
   disk.free[i] = 1;
-  wakeup(&disk.free[0]);
 }
 
 // free a chain of descriptors.
@@ -225,10 +225,12 @@ disk_transfer(struct buf *b, int write, struct buf *second)
     if (alloc_chain(idx, last + 1) == 0) {
       break;
     }
+    disk.desc_waiters++;
     sleep_prepare(&disk.free[0]);
     release(&disk.vdisk_lock);
     sleep();
     acquire(&disk.vdisk_lock);
+    disk.desc_waiters--;
   }
 
   // Format the descriptor chain.
@@ -296,6 +298,10 @@ disk_transfer(struct buf *b, int write, struct buf *second)
 
   disk.info[idx[0]].b = 0;
   free_chain(idx[0]);
+  // Notify once per returned chain. Rolling back a partial allocation
+  // under this same lock never increases capacity for other requests.
+  if (disk.desc_waiters)
+    wakeup(&disk.free[0]);
 
   release(&disk.vdisk_lock);
 }
