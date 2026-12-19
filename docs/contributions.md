@@ -26,7 +26,7 @@ Tỷ lệ 8/8 chỉ phản ánh các kịch bản demo. Đánh giá mức hoàn 
 
 | Nội dung | Nguồn đối chiếu |
 |---|---|
-| Thiết kế và đồng bộ | [Luồng truy cập V5](design.md) · [Mã nguồn cache](../kernel/bio.c) |
+| Thiết kế và đồng bộ | [Luồng truy cập V5](design/integration.md) · [Mã nguồn cache](../kernel/bio.c) |
 | Biên dịch, khởi động và chạy | [1 CPU](../results/demo/demo-26122.log#L1-L161) · [4 CPU](../results/demo/demo-26122.log#L162-L326) |
 | Kiểm thử tính đúng đắn | [Ma trận 21 mã](../tests/README.md#ma-trận-21-mã) và [kết quả demo](../results/demo/README.md) |
 | Hiệu năng trên main | [Môi trường](../results/20261219-main-b70e46e/perf/manifest.json) · [Số liệu 10 mẫu](../results/20261219-main-b70e46e/README.md) |

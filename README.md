@@ -70,7 +70,7 @@ Trên 4 CPU, P04 giảm 84,70% khi cache lạnh và 86,76% khi cache ấm. Trên
 | Câu hỏi | Tài liệu |
 |---|---|
 | Đề tài yêu cầu gì và còn giới hạn nào? | [Yêu cầu R01–R06](docs/requirements.md) |
-| Kernel quản lý buffer thế nào? | [Thiết kế V5](docs/design.md) |
+| Kernel quản lý buffer thế nào? | [Tổng quan](docs/design.md) · [Thiết kế chi tiết V5](docs/design/README.md) |
 | Ai phụ trách từng phần? | [Phân công, PR và nguồn cho báo cáo](docs/contributions.md) |
 | Làm sao kiểm thử và tái lập benchmark? | [Hướng dẫn kiểm thử](tests/README.md) |
 | Trình diễn trước lớp thế nào? | [Bốn kịch bản và câu hỏi](demo/README.md) |

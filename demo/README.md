@@ -48,7 +48,7 @@ Runner sao chép mã nguồn sang thư mục tạm, áp dụng lần lượt b�
 
 Mở hai Terminal và khởi động hai cấu hình ở hai thư mục tạm do runner tạo. Trình diễn từng máy ảo lần lượt để hạn chế nhiễu khi đo.
 
-1. **Quang** giới thiệu [khóa theo bucket](../docs/design.md), chạy `cread` và chỉ ra hai dòng PASS cho tệp chung và riêng.
+1. **Quang** giới thiệu [khóa theo bucket](../docs/design/hash-bucket.md), chạy `cread` và chỉ ra hai dòng PASS cho tệp chung và riêng.
 2. **Trung** chạy `lru`. Đối chiếu K01 giữa hai cấu hình, giải thích lần nhả cuối ở K06 và phép kiểm tra trực tiếp ở LIVE PASS.
 3. **Quang** chạy `perf`. Kiểm tra đủ bốn dòng DATA PASS. Đọc P01 theo MiB/s và P04 theo lần thử khóa thất bại. Tách hai lượt đo trực tiếp khỏi bảng B0/V5 sau `ARCHIVE ONLY`.
 4. **Hải** chạy `ra`. Đối chiếu số byte, tick, requests và paired_IO. Giải thích cách một yêu cầu đĩa có thể chuyển hai block.

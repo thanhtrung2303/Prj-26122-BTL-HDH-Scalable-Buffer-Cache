@@ -15,4 +15,4 @@ Nguyễn Xuân Hải phụ trách phân tích yêu cầu ban đầu. Bảng cậ
 
 Hai hạng mục mở rộng là ghi trả dữ liệu bằng tác vụ nền (write-back flusher) và chọn dung lượng cache lúc boot. Nhóm chưa đưa hai hạng mục này vào phạm vi nghiệm thu V5. Cấu hình đã đo dùng 30 buffer. Cơ chế đọc trước chạy đồng bộ.
 
-Xem [thiết kế và quy tắc khóa](design.md), [cách tái lập phép đo](../tests/README.md#đo-hiệu-năng) và [nguồn minh chứng theo thành viên](contributions.md).
+Xem [thiết kế và quy tắc khóa](design/integration.md), [cách tái lập phép đo](../tests/README.md#đo-hiệu-năng) và [nguồn minh chứng theo thành viên](contributions.md).

@@ -9,7 +9,7 @@
 
 ## Hồ sơ trước khi hợp nhất
 
-Các đường dẫn dưới đây cố định tại [commit 701b86b](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/tree/701b86b03096226454f766b4e92ae5a75443e33d). Nhóm giữ bản gốc để đối chiếu lịch sử thiết kế, đóng góp của từng thành viên và các hướng dẫn của từng tuần. [Thiết kế V5](design.md) mô tả bản đã tích hợp.
+Các đường dẫn dưới đây cố định tại [commit 701b86b](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/tree/701b86b03096226454f766b4e92ae5a75443e33d). Nhóm giữ bản gốc để đối chiếu lịch sử thiết kế, đóng góp của từng thành viên và các hướng dẫn của từng tuần. Xem [tổng quan](design.md) và [các tài liệu thiết kế V5](design/README.md) để đối chiếu bản đã tích hợp.
 
 | Nhóm | Tài liệu gốc |
 |---|---|
