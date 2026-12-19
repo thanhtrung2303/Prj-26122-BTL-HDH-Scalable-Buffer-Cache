@@ -2,7 +2,7 @@
 
 Đã kiểm tra 8/8 kịch bản trên 1 và 4 CPU. [Xem từng đoạn log và kết quả](../results/demo/README.md) · [Kịch bản trình bày](../slides/README.md).
 
-## Chạy tương tác
+## Hướng dẫn chạy
 
 Từ thư mục gốc của repo trên Ubuntu đã cài bộ công cụ xv6, chạy `make demo CPUS=1`.
 Đợi dòng `26122 | V5 DEMO | CPU=1` và dấu nhắc `$`. Gõ từng lệnh, chờ dấu nhắc trở lại trước khi chạy lệnh tiếp theo.
