@@ -1,1 +1,0 @@
-[Kịch bản P01/P04 tuần 7 của Quang](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/blob/701b86b03096226454f766b4e92ae5a75443e33d/slides/quang-demo.md) · [Kịch bản bảo vệ V5](../demo/README.md#kịch-bản-bảo-vệ)
