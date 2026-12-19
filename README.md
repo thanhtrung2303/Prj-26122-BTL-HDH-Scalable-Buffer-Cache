@@ -2,15 +2,21 @@
 
 Bài tập lớn Hệ điều hành, học kỳ 20261. Nhóm cải tiến bộ đệm khối của xv6-riscv để giảm tranh chấp khóa khi nhiều tiến trình đọc tệp và giảm số yêu cầu I/O khi đọc tuần tự.
 
-**Kết quả ngày 19/12/2026** · [Đo hiệu năng trên 1 và 4 CPU](results/20261219-main-b70e46e/README.md) · [Demo đạt 8/8](results/demo/README.md) · [Ma trận 21 mã](tests/test_plan.md#9-lưu-minh-chứng) · [Thiết kế V5](docs/design/integration.md)
+**Kết quả ngày 19/12/2026** · [Đo hiệu năng trên 1 và 4 CPU](results/20261219-main-b70e46e/README.md) · [Demo đạt 8/8](results/demo/README.md) · [Ma trận 21 mã](tests/README.md#ma-trận-21-mã) · [Thiết kế V5](docs/design.md)
+
+## Kiến trúc
+
+V5 phân 30 buffer vào 97 bucket. Khóa riêng cho từng bucket cho phép các tiến trình tra cứu đồng thời. Khi cần thay thế, kernel chọn buffer rỗi theo timestamp và kiểm tra lại ánh xạ dưới khóa. Với chuỗi đọc tuần tự, hai block vật lý liền nhau có thể được nạp bằng một yêu cầu VirtIO.
 
 ## Chạy trên Ubuntu
 
-Cần QEMU RISC-V từ 7.2, GCC và binutils RISC-V, GCC cho máy host, Git, Make, Perl, Python 3 và bc. Xem [hướng dẫn cài đặt](docs/setup.md) nếu bản Ubuntu của bạn tách gói QEMU theo kiến trúc.
+Cần QEMU RISC-V từ 7.2, GCC và binutils RISC-V, GCC cho máy host, Git, Make, Perl, Python 3 và bc. Nếu bản Ubuntu của bạn tách gói theo kiến trúc, dùng `qemu-system-riscv` thay cho `qemu-system-misc`.
 
 ```bash
 sudo apt update
 sudo apt install git build-essential perl python3 bc qemu-system-misc gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu
+qemu-system-riscv64 --version
+riscv64-linux-gnu-gcc --version
 git clone https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache.git
 cd Prj-26122-BTL-HDH-Scalable-Buffer-Cache
 make demo CPUS=1
@@ -32,7 +38,9 @@ Nhấn **Ctrl+A**, thả rồi nhấn **X**. Chạy `make demo CPUS=4` trên Ubu
 | Tự chạy bốn kịch bản trên cả hai cấu hình | `make demo-check` |
 | Chạy bộ kiểm thử hồi quy C0/C1 trên 4 CPU | `make test` |
 | Khởi động bản xv6 thông thường | `make qemu CPUS=4` |
-| Đo lại P01, P02 và P04 | [Quy trình benchmark](scripts/README.md) |
+| Đo lại P01, P02 và P04 | [Quy trình benchmark](tests/README.md#đo-hiệu-năng) |
+
+Bản demo tạo ảnh đĩa trong thư mục tạm. Khi đổi cờ biên dịch cho bản thường, hãy lưu dữ liệu cần giữ trước khi chạy `make clean` vì lệnh này xóa `fs.img`. Xem [log môi trường](reports/week-01/evidence/quang-environment.txt) và [lần khởi động đầu tiên](reports/week-01/evidence/quang-build-boot.log).
 
 ## Kết quả hiệu năng
 
@@ -59,9 +67,15 @@ Trên 4 CPU, P04 giảm 84,70% khi cache lạnh và 86,76% khi cache ấm. Trên
 
 ## Tài liệu bàn giao
 
-- [Yêu cầu và minh chứng](docs/requirements.md) · [Phân công và tiến độ](docs/project-plan.md)
-- [Kiểm thử](tests/README.md) · [Chỉ mục kết quả và log](results/README.md)
-- [Nguồn số liệu cho báo cáo](reports/final/README.md) · [Kịch bản bảo vệ](slides/README.md)
+| Câu hỏi | Tài liệu |
+|---|---|
+| Đề tài yêu cầu gì và còn giới hạn nào? | [Yêu cầu R01–R06](docs/requirements.md) |
+| Kernel quản lý buffer thế nào? | [Thiết kế V5](docs/design.md) |
+| Ai phụ trách từng phần? | [Phân công, PR và nguồn cho báo cáo](docs/contributions.md) |
+| Làm sao kiểm thử và tái lập benchmark? | [Hướng dẫn kiểm thử](tests/README.md) |
+| Trình diễn trước lớp thế nào? | [Bốn kịch bản và câu hỏi](demo/README.md) |
+| Số liệu và log gốc ở đâu? | [Chỉ mục kết quả](results/README.md) |
+| Nhóm sử dụng nguồn nào? | [Tài liệu tham khảo](docs/references.md) |
 
 ## Quy trình đóng góp
 

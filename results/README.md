@@ -9,7 +9,9 @@
 
 ### Nghiệm thu sau tích hợp V5
 
-Tại `b70e46e`, P02 trên 4 CPU giảm từ 33 xuống 25 tick khi bật đọc trước. Mức 96 → 137 tick dưới đây thuộc phiên bản tuần 7. Giữ hai bộ kết quả riêng khi phân tích quá trình tối ưu. [Cách chạy lại](../scripts/README.md).
+Tại `b70e46e`, P02 trên 4 CPU giảm từ 33 xuống 25 tick khi bật đọc trước. Mức 96 → 137 tick dưới đây thuộc phiên bản tuần 7. Giữ hai bộ kết quả riêng khi phân tích quá trình tối ưu. [Cách chạy lại](../tests/README.md#đo-hiệu-năng).
+
+[Ma trận 21 mã](../tests/README.md#ma-trận-21-mã) · [Phân công và PR](../docs/contributions.md) · [Hướng dẫn demo](../demo/README.md)
 
 ## Minh chứng lịch sử tuần 7
 
