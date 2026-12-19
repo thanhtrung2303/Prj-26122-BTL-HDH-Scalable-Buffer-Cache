@@ -247,3 +247,10 @@ check-ra:
 		exit 1; \
 	fi
 	@echo "Building with READ_AHEAD_ENABLED=$(RA)"
+
+.PHONY: demo demo-check
+demo:
+	python3 demo/run.py $(CPUS)
+
+demo-check:
+	python3 -u demo/run.py --check

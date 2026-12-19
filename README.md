@@ -1,5 +1,9 @@
 # Project 26122 — Scalable buffer cache with read-ahead
 
+**Demo xv6 trên QEMU** — Chạy `make demo CPUS=1` hoặc `make demo CPUS=4`.
+Tại dấu nhắc `# Project 26122 — Scalable buffer cache with read-ahead, gõ lần lượt `cread`, `lru`, `perf`, `ra`.
+Xem [hướng dẫn và cách lưu log](demo/README.md). Chạy `make demo-check` để tự kiểm tra cả hai cấu hình.
+
 Bài tập lớn môn **Hệ điều hành**, học kỳ **20261**. Dự án cải tiến buffer cache trên **xv6-riscv** để giảm tranh chấp khóa và đánh giá hiệu quả đọc trước khi truy cập tuần tự.
 
 > Tuần 7 đã có kết quả kiểm thử và benchmark trên QEMU 4 CPU. Xem [ma trận 21 mã](tests/test_plan.md#9-lưu-minh-chứng) để đối chiếu từng cấu hình. B04 đã PASS trên B0 ở 4 CPU. D01/D02/D04/D07/D08 nghiệm thu trên C0/C1. Trung đã xác minh `resources-suite` trên C0/C1 ở 4 CPU, cả hai delta đều bằng 0.
@@ -130,4 +134,3 @@ Mở PR trên GitHub, ghi nội dung đã làm, cách kiểm tra và vấn đề
 Dự án phát triển từ [MIT xv6-riscv](https://github.com/mit-pdos/xv6-riscv).
 
 Tham khảo [README gốc](README) và [LICENSE](LICENSE). Tài liệu nhóm phải ghi rõ nội dung tham khảo và phần tự phát triển.
-

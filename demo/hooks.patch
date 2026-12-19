@@ -1,0 +1,287 @@
+diff --git a/kernel/bio.c b/kernel/bio.c
+index 0e9d13e..0fb963f 100644
+--- a/kernel/bio.c
++++ b/kernel/bio.c
+@@ -12,7 +12,9 @@
+ #include "buf.h"
+ #include "cache_stats.h"
+ 
++#include "proc.h"
+ #define NB_BUCKET 97
++static uint demo_pass;
+ 
+ struct cache_bucket {
+   struct spinlock lock;
+@@ -477,6 +479,7 @@ prefetch_pair(uint dev, uint first)
+     count_read(a, READ_AHEAD);
+     if (b && !b->valid) {
+       virtio_disk_read_pair(a, b);
++      myproc()->demo_pairs++;
+       b->valid = 1;
+ #if READ_AHEAD_TRACE
+       printk("READ_AHEAD_PAIR first=%d second=%d\n", first, first + 1);
+@@ -722,6 +725,7 @@ bcache_k01(void)
+     panic("K01: counter deltas");
+   printk("PASS K01 counters: lookups=2 hit=1 miss=1\n");
+   check_mappings();
++  demo_pass |= 1U << 1;
+   printk("PASS K01: two hart misses, one allocation, one recheck hit\n");
+ }
+ #endif
+@@ -771,6 +775,7 @@ bcache_selftest(void)
+     if (held[i]->refcnt != 1)
+       panic("K09: lost or leaked pin");
+   }
++  demo_pass |= 1U << 9;
+   printk("PASS K09: full cache returned null, lookups=1 skips=1 disk_reads=0 pins=%d\n", NBUF);
+   printk("PASS: read-ahead returns zero when full\n");
+ 
+@@ -820,6 +825,7 @@ bcache_selftest(void)
+   if (bget_source(ROOTDEV + 1, base, READ_AHEAD) != 0)
+     panic("K03: stale same-bucket key");
+   check_mappings();
++  demo_pass |= 1U << 3;
+   printk("PASS K03: same/cross-bucket reuse and mapping invariants\n");
+ 
+   for (int i = 0; i < NBUF; i++)
+@@ -850,6 +856,7 @@ bcache_selftest(void)
+     panic("selftest: global LRU");
+ 
+   held[older] = b;
++  demo_pass |= 1U << 5;
+   printk("PASS K05: oldest idle buffer across buckets\n");
+ 
+   // K06: Reacquire the remaining idle buffer and test pin/unpin.
+@@ -876,6 +883,7 @@ bcache_selftest(void)
+       lru_clock != clock_before + 1)
+     panic("selftest: last unpin timestamp");
+ 
++  demo_pass |= 1U << 6;
+   printk("PASS K06: timestamp only on final release\n");
+ 
+   // Release the remaining held buffers; the newer buffer is now idle.
+@@ -994,6 +1002,69 @@ bcache_k07(void)
+   if (kwait(0) != pid)
+     panic("K07: wait failed");
+ 
++  demo_pass |= 1U << 7;
+   printk("PASS K07: waiter protects buffer until final release\n");
+ }
+ #endif
++
++// Read-only audit. The destructive pinned-cache fixtures only run at boot.
++uint64
++sys_democtl(void)
++{
++  int op;
++  argint(0, &op);
++  struct proc *p = myproc();
++  switch(op) {
++  case 0: case 1:
++    p->demo_no_ra = !op;
++    p->demo_pairs = p->demo_triggers = 0;
++    return 0;
++  case 2: return demo_pass;
++  case 3: return r_time();
++  case 4: return p->demo_pairs;
++  case 5: return p->demo_triggers;
++  case 6: case 7: p->demo_count = op - 6; return 0;
++  case 8: break;
++  default: return -1;
++  }
++
++  int seen[NBUF] = {0}, mapped = 0, idle = 0, ok = 1;
++  lock_all_buckets();
++  for (int i = 0; i < NB_BUCKET && ok; i++) {
++    for (struct buf *b = bcache.bucket[i].head; b; b = b->hnext) {
++      int j = 0;
++      while (j < NBUF && &bcache.buf[j] != b)
++        j++;
++      if (j == NBUF || seen[j] || !b->mapped ||
++          cache_hash(b->dev,b->blockno) != i) {
++        ok = 0;
++        break;
++      }
++      seen[j] = 1;
++      mapped++;
++    }
++  }
++  for (int i = 0; i < NBUF; i++) {
++    struct buf *b = &bcache.buf[i];
++    if (__atomic_load_n(&reserved[i], __ATOMIC_ACQUIRE)) {
++      unlock_all_buckets();
++      return -2;
++    }
++    if (seen[i] != b->mapped)
++      ok = 0;
++    if (!b->refcnt)
++      idle++;
++    for (int j = 0; b->mapped && j < i; j++) {
++      struct buf *other = &bcache.buf[j];
++      if (other->mapped && b->dev == other->dev && b->blockno == other->blockno)
++        ok = 0;
++    }
++  }
++  uint64 stamp;
++  int slot = oldest_slot(&stamp);
++  struct buf *v = choose_victim();
++  if ((slot < 0 ? 0 : &bcache.buf[slot]) != v)
++    ok = 0;
++  unlock_all_buckets();
++  return ok ? ((mapped << 16) | (idle << 8) | (slot + 1)) : -1;
++}
+diff --git a/kernel/file.c b/kernel/file.c
+index 94dfa03..a9a3ce2 100644
+--- a/kernel/file.c
++++ b/kernel/file.c
+@@ -125,7 +125,7 @@ fileread(struct file *f, uint64 addr, int n)
+   } else if (f->type == FD_INODE) {
+     ilock(f->ip);
+ #if READ_AHEAD_ENABLED
+-    if (f->ip->type == T_FILE)
++    if (f->ip->type == T_FILE && !myproc()->demo_no_ra)
+       r = readi_ra(f->ip, 1, addr, f->off, n, f);
+     else
+ #endif
+diff --git a/kernel/fs.c b/kernel/fs.c
+index ecdedfd..1ea4ccb 100644
+--- a/kernel/fs.c
++++ b/kernel/fs.c
+@@ -651,6 +651,7 @@ readi_ra(struct inode *ip, int user_dst, uint64 dst, uint off, uint n,
+       if (!first)
+         continue;
+       uint second = bn + 2 < blocks ? bmap_lookup_ra(ip, bn + 2) : 0;
++      myproc()->demo_triggers++;
+ #if READ_AHEAD_TRACE
+       printk("READ_AHEAD_TRIGGER inode=%d block=%d window=%d\n", ip->inum, bn,
+              READ_AHEAD_BLOCKS);
+diff --git a/kernel/param.h b/kernel/param.h
+index 9cc557f..8bcaa85 100644
+--- a/kernel/param.h
++++ b/kernel/param.h
+@@ -24,4 +24,4 @@
+ #define BCACHE_SELFTEST 0
+ #endif
+ // Enable with BCACHE_SELFTEST on boots with at least two harts.
+-#define BCACHE_K01 1
++#define BCACHE_K01 (DEMO_CPUS > 1)
+diff --git a/kernel/proc.c b/kernel/proc.c
+index c38f044..e21f46f 100644
+--- a/kernel/proc.c
++++ b/kernel/proc.c
+@@ -123,6 +123,8 @@ allocproc(void)
+ 
+ found:
+   p->pid = allocpid();
++  p->demo_no_ra = p->demo_count = 0;
++  p->demo_pairs = p->demo_triggers = 0;
+   p->state = USED;
+ 
+   // Allocate a trapframe page.
+@@ -274,6 +276,8 @@ kfork(void)
+     return -1;
+   }
+   np->sz = p->sz;
++  np->demo_no_ra = p->demo_no_ra;
++  np->demo_count = p->demo_count;
+ 
+   // copy saved user registers.
+   *(np->trapframe) = *(p->trapframe);
+diff --git a/kernel/proc.h b/kernel/proc.h
+index 5603697..1e7497f 100644
+--- a/kernel/proc.h
++++ b/kernel/proc.h
+@@ -80,6 +80,8 @@ enum procstate { UNUSED, USED, SLEEPING, RUNNABLE, RUNNING, ZOMBIE };
+ 
+ // Per-process state
+ struct proc {
++  int demo_no_ra, demo_count;
++  uint64 demo_pairs, demo_triggers;
+   struct spinlock lock;
+ 
+   // p->lock must be held when using these:
+diff --git a/kernel/spinlock.c b/kernel/spinlock.c
+index a8715ce..7af75e2 100644
+--- a/kernel/spinlock.c
++++ b/kernel/spinlock.c
+@@ -68,7 +68,7 @@ acquire(struct spinlock *lk)
+   // the C compiler and the processor to not move loads or stores
+   // past this point, to ensure that the critical section's memory
+   // references happen strictly after the lock is acquired.
+-  if (lk->w6group < W6_NGROUP) {
++  if (lk->w6group < W6_NGROUP && mycpu()->proc && mycpu()->proc->demo_count) {
+     uint64 failed = 0;
+     while (__atomic_exchange_n(&lk->locked, 1, __ATOMIC_ACQUIRE) != 0)
+       failed++;
+diff --git a/kernel/syscall.c b/kernel/syscall.c
+index 898561a..3ec8727 100644
+--- a/kernel/syscall.c
++++ b/kernel/syscall.c
+@@ -81,6 +81,7 @@ argstr(int n, char *buf, int max)
+ }
+ 
+ // Prototypes for the functions that handle system calls.
++extern uint64 sys_democtl(void);
+ extern uint64 sys_w6locks(void);
+ extern uint64 sys_fork(void);
+ extern uint64 sys_exit(void);
+@@ -114,6 +115,7 @@ extern uint64 sys_testresources(void);
+ // to the function that handles the system call.
+ static uint64 (*syscalls[])(void) = {
+   // clang-format off
++  [SYS_democtl] = sys_democtl,
+   [SYS_w6locks] = sys_w6locks,
+   [SYS_fork]    = sys_fork,
+   [SYS_exit]    = sys_exit,
+diff --git a/kernel/syscall.h b/kernel/syscall.h
+index e4a7d35..bb21d2d 100644
+--- a/kernel/syscall.h
++++ b/kernel/syscall.h
+@@ -1,4 +1,4 @@
+-#define SYS_w6locks   25  // temporary P04 measurement build
++#define SYS_w6locks   26  // temporary P04 measurement build
+ // System call numbers
+ #define SYS_fork       1
+ #define SYS_exit       2
+@@ -27,3 +27,5 @@
+ #if BCACHE_SELFTEST
+ #define SYS_testresources 25
+ #endif
++
++#define SYS_democtl 27
+diff --git a/user/init.c b/user/init.c
+index 925d568..3f37cdd 100644
+--- a/user/init.c
++++ b/user/init.c
+@@ -22,6 +22,11 @@ main(void)
+   }
+   dup(0); // stdout
+   dup(0); // stderr
++  printf("\n26122 | V5 DEMO | CPU=%d\n", DEMO_CPUS);
++  printf("cread  Concurrent file reads\n");
++  printf("lru    Boot checks + live LRU audit\n");
++  printf("perf   Throughput and lock contention\n");
++  printf("ra     Sequential read: OFF vs ON\n\n");
+ 
+   for (;;) {
+     printf("init: starting sh\n");
+diff --git a/user/user.h b/user/user.h
+index 6a3d564..826dab6 100644
+--- a/user/user.h
++++ b/user/user.h
+@@ -51,3 +51,5 @@ void printf(const char *, ...) __attribute__((format(printf, 1, 2)));
+ // umalloc.c
+ void *malloc(uint);
+ void free(void *);
++
++uint64 democtl(int);
+diff --git a/user/usys.pl b/user/usys.pl
+index 6a2fe58..48b84ff 100644
+--- a/user/usys.pl
++++ b/user/usys.pl
+@@ -49,3 +49,5 @@ entry("cachereset");
+ print "#if BCACHE_SELFTEST\n";
+ entry("testresources");
+ print "#endif\n";
++
++entry("democtl");
