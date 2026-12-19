@@ -1,29 +1,18 @@
-# Yêu cầu và nghiệm thu dự kiến
+# Đối chiếu yêu cầu đề tài 26122
 
-**Phụ trách: Hải. Đây là phân tích yêu cầu, chưa phải kết quả triển khai.**
+Nguyễn Xuân Hải phụ trách phân tích yêu cầu ban đầu. Bảng cập nhật ngày 19/12/2026 dùng mã R01–R06 của nhóm. Mã ca kiểm thử chi tiết nằm trong [ma trận nghiệm thu](../tests/test_plan.md).
 
-| Mã | Yêu cầu | Sản phẩm dự kiến | Kiểm chứng sơ bộ |
-|---|---|---|---|
-| R01 | Hash bucket, khóa từng bucket | Cache chia bucket | Review code; kiểm tra truy cập đồng thời, không trùng buffer cho cùng dev/block |
-| R02 | Timestamp LRU | Chọn buffer đủ điều kiện có mốc sử dụng cũ nhất theo thiết kế đã chốt | Tình huống thay thế buffer; kiểm tra refcnt và pin |
-| R03 | Sequential read-ahead | Cơ chế đọc trước, có đối chứng bật/tắt | Tính đúng dữ liệu; đọc tuần tự bật/tắt cùng điều kiện |
-| R04 | Hit/miss statistics | Bộ đếm và cách xem | Tình huống có kiểm soát; chốt rõ định nghĩa trước khi đo |
-| R05 | Contention/throughput/read-ahead tests | Test, log và tổng hợp | Chạy lại được với cấu hình ghi rõ |
-| R06 | Demo cuối kỳ | Kịch bản so sánh | Contention trước/sau; tốc độ tuần tự bật/tắt |
+| Mã | Yêu cầu | Triển khai và cách kiểm tra |
+|---|---|---|
+| R01 | Khóa riêng cho từng bucket | [97 bucket và giữ chỗ theo slot](../kernel/bio.c). K01 kiểm tra hai hart cùng miss trên 4 CPU. K03 kiểm tra di chuyển buffer. |
+| R02 | Timestamp LRU | [K05, K06, K07 và LIVE](../results/demo/README.md) kiểm tra chọn buffer rỗi lâu nhất, lần nhả cuối và tiến trình chờ. |
+| R03 | Đọc trước tuần tự | [Phát hiện chuỗi đọc](../kernel/fs.c) và [I/O theo cặp](../kernel/virtio_disk.c). Đối chiếu OFF/ON bằng P02 và lệnh `ra`. |
+| R04 | Thống kê hit/miss | [Cấu trúc bộ đếm](../kernel/cache_stats.h), kiểm thử snapshot/reset và S02 trong [log demo](../results/demo/demo-26122.log). |
+| R05 | Đo thông lượng, đọc tuần tự và tranh chấp | [P01, P02, P04](../results/20261219-main-b70e46e/README.md) với 10 mẫu mỗi điểm trên 1 và 4 CPU. |
+| R06 | Demo cuối kỳ | [Bốn lệnh](../demo/README.md) chạy thành công trên cả hai cấu hình. Đối chiếu B0 bằng số liệu đã lưu trong `perf`. |
 
-## Nâng cao
-- Write-back flusher.
-- Cấu hình dung lượng cache khi boot.
-Chỉ làm khi phần bắt buộc ổn định.
+## Giới hạn
 
-## Giải thích khái niệm — Hải bổ sung
-Với hash bucket, LRU, read-ahead, hit/miss: nêu ý nghĩa, vấn đề giải quyết, ví dụ và nguồn đã đọc.
+Hai hạng mục mở rộng là ghi trả dữ liệu bằng tác vụ nền (write-back flusher) và chọn dung lượng cache lúc boot. Nhóm chưa đưa hai hạng mục này vào phạm vi nghiệm thu V5. Cấu hình đã đo dùng 30 buffer. Cơ chế đọc trước chạy đồng bộ.
 
-## Câu hỏi cần chốt ở tuần 2
-- Số bucket và quy tắc ánh xạ?
-- Thứ tự lấy khóa và cách cấp phát lại buffer?
-- Thời điểm cập nhật timestamp?
-- Phân biệt hit/miss theo yêu cầu với read-ahead thế nào?
-- Kích hoạt read-ahead ở đâu, bao nhiêu block?
-- Chỉ số contention và phương pháp đo?
-- Các yêu cầu bàn giao chung trong Overview của môn học?
+Xem [thiết kế và quy tắc khóa](design/integration.md), [cách tái lập phép đo](../scripts/README.md) và [nguồn minh chứng theo thành viên](../reports/final/README.md).

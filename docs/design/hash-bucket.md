@@ -1,5 +1,7 @@
 # Thiết kế buffer cache dùng hash bucket
 
+> V5 dùng 97 bucket và giữ chỗ theo từng slot. Xem [thiết kế đã tích hợp](integration.md) và [minh chứng](../../results/README.md). Phần dưới lưu thiết kế ban đầu.
+
 - Người phụ trách: Đồng Xuân Quang — 20233603.
 - Giai đoạn: Thiết kế tuần 02.
 - Trạng thái: Đặc tả đã chốt cho triển khai trong kế hoạch 6 tuần; chưa xác nhận kernel hoặc kiểm thử đã hoàn thành.

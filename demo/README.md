@@ -1,5 +1,7 @@
 # Bốn kịch bản demo xv6 – đề tài 26122
 
+Đã kiểm tra 8/8 kịch bản trên 1 và 4 CPU. [Xem từng đoạn log và kết quả](../results/demo/README.md) · [Kịch bản trình bày](../slides/README.md).
+
 ## Chạy tương tác
 
 Từ thư mục gốc của repo trên Ubuntu đã cài bộ công cụ xv6, chạy `make demo CPUS=1`.
@@ -35,7 +37,7 @@ Cần thấy cả `DEMO PASS CPUS=1` và `DEMO PASS CPUS=4`. Nếu muốn kiểm
 
 ## Phạm vi minh chứng
 
-Các dòng phía sau `ARCHIVE ONLY` trong `perf` là trung vị của 10 lần đo mỗi pha lấy từ [PR #34](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/pull/34) cho B0 và V5 tại commit b70e46e. Phần đo trực tiếp dùng cùng một lần boot và bộ đếm trong bản demo. Hai lượt first/repeat không tương đương quy trình cold/warm của bộ đo chính thức. Dùng [kết quả trên main](../results/20261219-main-b70e46e/perf/) cho báo cáo P01, P02, P04. Lệnh `lru` kiểm tra tính đúng của LRU, không đo P02.
+Các dòng phía sau `ARCHIVE ONLY` trong `perf` là trung vị của 10 lần đo mỗi pha lấy từ [PR #34](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/pull/34) cho B0 và V5 tại commit b70e46e. Phần đo trực tiếp dùng cùng một lần boot và bộ đếm trong bản demo. Hai lượt first/repeat không tương đương quy trình cold/warm của bộ đo chính thức. Dùng [kết quả trên main](../results/20261219-main-b70e46e/perf/summary.md) cho báo cáo P01, P02, P04. Lệnh `lru` kiểm tra tính đúng của LRU, không đo P02.
 
 ## Cách build
 

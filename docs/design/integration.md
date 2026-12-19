@@ -2,7 +2,31 @@
 
 - Phạm vi: Project 26122 — Scalable buffer cache with read-ahead, xv6-riscv.
 - Người tổng hợp: Nguyễn Thành Trung.
-- Trạng thái: Đặc tả tích hợp tuần 2, chưa phải xác nhận đã triển khai hoặc kiểm thử thành công.
+
+## Thiết kế đã tích hợp trên V5
+
+Bản đo `b70e46e` dùng **30 buffer, 97 bucket và cửa sổ đọc trước tối đa 2 block**. Xem [cấu hình kernel](../../kernel/param.h) và [kết quả sau tích hợp](../../results/20261219-main-b70e46e/README.md).
+
+### Tra cứu, giữ chỗ và thay thế
+
+1. [bio.c](../../kernel/bio.c) ánh xạ cặp thiết bị và block bằng `(blockno + dev) % 97`. Khi tìm thấy buffer, kernel tăng số tham chiếu trong khi giữ khóa bucket.
+2. Khi trượt cache, `oldest_slot` quét `idle_since`, ưu tiên slot chưa dùng rồi đến buffer rỗi lâu nhất. Kernel giữ chỗ bằng `reserved` dưới khóa của slot và nhả khóa này trước khi lấy khóa bucket.
+3. Kernel khóa bucket nguồn và đích theo chỉ số tăng dần, chỉ khóa một lần nếu trùng bucket. Kernel tra lại khóa đích, kiểm tra số tham chiếu và timestamp trước khi chuyển buffer. Nếu một CPU khác vừa cài cùng block, kernel dùng lại buffer đó.
+4. Khi số tham chiếu giảm về 0, kernel cập nhật `lastuse` và `idle_since` theo đồng hồ logic. Nếu phép quét không tìm được slot, kernel khóa toàn bộ bucket để xác nhận cache đã hết chỗ. Yêu cầu đọc trước có thể bỏ qua khi toàn bộ buffer đang bận.
+
+### Đọc trước và cách đếm I/O
+
+[fs.c](../../kernel/fs.c) theo dõi chuỗi đọc trên từng tệp đang mở. Sau hai block tuần tự, kernel tra ánh xạ các block kế tiếp trong giới hạn tệp. Khi hai địa chỉ vật lý liền nhau, `prefetch_pair` có thể chuyển cả hai bằng [một yêu cầu VirtIO](../../kernel/virtio_disk.c). Với các địa chỉ rời nhau, kernel xử lý từng block.
+
+Bộ đếm phân biệt tra cứu theo yêu cầu và tra cứu đọc trước. Một yêu cầu đọc theo cặp có thể nạp hai block. Vì vậy số yêu cầu đọc đĩa giảm không đồng nghĩa số byte đọc giảm cùng tỷ lệ. Xem [định nghĩa bộ đếm](../../kernel/cache_stats.h) và [log OFF/ON](../../results/demo/README.md).
+
+### Phạm vi bản demo
+
+[Runner demo](../../demo/run.py) áp dụng bản vá trong thư mục tạm để đọc trạng thái kiểm thử, bật/tắt đọc trước và đếm tranh chấp. Các syscall phục vụ demo chỉ tồn tại trong bản dựng này.
+
+---
+
+**Đặc tả ban đầu, tuần 2.** Các mục 1–7 bên dưới lưu phương án thiết kế lúc phân công. Khi đối chiếu mã V5, dùng phần trên cho số bucket, cách giữ chỗ và đường đọc theo cặp.
 
 ## 1. Phạm vi và tài liệu thành phần
 
@@ -16,7 +40,7 @@ Tài liệu này chốt phần giao tiếp giữa bốn thiết kế, không tha
 | `read-ahead.md` | Hải: phát hiện tuần tự, ánh xạ không cấp phát và đọc trước |
 | `../../tests/test_plan.md` | Cả nhóm: kiểm thử tích hợp và nghiệm thu |
 
-Tên trên là tên dùng trong repo; read-ahead.md thuộc bàn giao của Hải. Kế hoạch và phân công hiện hành: [project-plan.md](../project-plan.md), tổng cộng 6 tuần, hiện tuần 2.
+Xem [phân công và mốc bàn giao](../project-plan.md).
 
 Các quyết định nguồn yêu cầu, timestamp, thứ tự khóa, hit/miss và hết buffer đã được chốt đồng bộ trong [hash-bucket.md](hash-bucket.md). Đây là đặc tả triển khai, không phải xác nhận mã hoặc kiểm thử đã hoàn thành.
 
@@ -243,4 +267,3 @@ bio.c là file dùng chung: Quang tích hợp cấu trúc/đường cấp phát 
 5. Chạy toàn bộ ma trận, so sánh ON/OFF và ghi số đo. Sửa lỗi correctness trước khi đánh giá hiệu năng.
 
 Điều kiện nghiệm thu thiết kế: không còn giao diện mâu thuẫn, mọi chức năng có người phụ trách và ca kiểm thử. Điều kiện nghiệm thu implementation: có mã chạy, log đúng commit và các ca bắt buộc đạt; không dùng độ hoàn chỉnh của tài liệu làm bằng chứng code đã đúng.
-

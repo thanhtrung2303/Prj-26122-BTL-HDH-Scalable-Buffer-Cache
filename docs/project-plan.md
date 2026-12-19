@@ -1,6 +1,15 @@
 # Kế hoạch dự án — Scalable Buffer Cache
 
-Tuần 7 đã chạy nghiệm thu trên 4 CPU. [Ma trận kiểm thử](../tests/test_plan.md#9-lưu-minh-chứng) ghi kết quả thực tế. Mốc tiếp theo là tag `final` ở tuần 8 và báo cáo, demo ở tuần 9. Các mục dưới đây lưu kế hoạch sáu tuần ban đầu do nhóm lập ở tuần 2.
+## Bàn giao ngày 19/12/2026
+
+| Mốc | Kết quả | Minh chứng |
+|---|---|---|
+| Tuần 7 | Ma trận nghiệm thu 4 CPU theo từng cấu hình | [21 mã](../tests/test_plan.md#9-lưu-minh-chứng) |
+| Tích hợp V5 | Trung cập nhật LRU [#31](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/pull/31), Quang cập nhật khóa [#32](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/pull/32), Hải bổ sung đọc theo cặp [#33](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/pull/33) | [Thiết kế hiện hành](design/integration.md) |
+| Đo trên main | P01, P02, P04 tại `b70e46e` trên 1 và 4 CPU [#34](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/pull/34) | [Số liệu và môi trường](../results/20261219-main-b70e46e/README.md) |
+| Demo | Bốn lệnh chạy thành công trên hai cấu hình [#35](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/pull/35) | [Kết quả 8/8](../results/demo/README.md) |
+
+Các mục 1–7 lưu kế hoạch ban đầu để đối chiếu tiến độ. Khi chuẩn bị bảo vệ, dùng [kịch bản hiện tại](../slides/README.md) và [bảng dẫn chứng báo cáo](../reports/final/README.md).
 
 ## 1. Phạm vi và nguyên tắc
 
@@ -74,4 +83,4 @@ Board dùng các trạng thái: Backlog → Tuần này → Đang làm → Chờ
 
 Chỉ hoàn thành khi người đọc chéo xác nhận và có minh chứng. Thất bại/treo phải lưu log và việc sửa; không xóa log lỗi để thay bằng kết quả PASS. Báo cáo mỗi tuần ghi đóng góp, phần chưa xong và việc tuần sau có chủ sở hữu.
 
-Phân công tuần 1 được lưu tại [week-01-tasks.md](week-01-tasks.md). Các tài liệu khảo sát tuần 1 là nguồn lịch sử; kế hoạch hiện hành là file này và [integration.md](design/integration.md).
+Xem [thiết kế V5](design/integration.md) để đối chiếu những thay đổi so với kế hoạch ban đầu.

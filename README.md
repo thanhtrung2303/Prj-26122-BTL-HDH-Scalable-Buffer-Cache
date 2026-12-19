@@ -1,127 +1,71 @@
-# Project 26122 — Scalable buffer cache with read-ahead
+# Đề tài 26122 — Scalable Buffer Cache with Read-ahead
 
-**Demo xv6 trên QEMU** — Chạy `make demo CPUS=1` hoặc `make demo CPUS=4`.
-Tại dấu nhắc `# Project 26122 — Scalable buffer cache with read-ahead, gõ lần lượt `cread`, `lru`, `perf`, `ra`.
-Xem [hướng dẫn và cách lưu log](demo/README.md). Chạy `make demo-check` để tự kiểm tra cả hai cấu hình.
+Bài tập lớn Hệ điều hành, học kỳ 20261. Nhóm cải tiến bộ đệm khối của xv6-riscv để giảm tranh chấp khóa khi nhiều tiến trình đọc tệp và giảm số yêu cầu I/O khi đọc tuần tự.
 
-Bài tập lớn môn **Hệ điều hành**, học kỳ **20261**. Dự án cải tiến buffer cache trên **xv6-riscv** để giảm tranh chấp khóa và đánh giá hiệu quả đọc trước khi truy cập tuần tự.
+**Kết quả ngày 19/12/2026** · [Đo hiệu năng trên 1 và 4 CPU](results/20261219-main-b70e46e/README.md) · [Demo đạt 8/8](results/demo/README.md) · [Ma trận 21 mã](tests/test_plan.md#9-lưu-minh-chứng) · [Thiết kế V5](docs/design/integration.md)
 
-> Tuần 7 đã có kết quả kiểm thử và benchmark trên QEMU 4 CPU. Xem [ma trận 21 mã](tests/test_plan.md#9-lưu-minh-chứng) để đối chiếu từng cấu hình. B04 đã PASS trên B0 ở 4 CPU. D01/D02/D04/D07/D08 nghiệm thu trên C0/C1. Trung đã xác minh `resources-suite` trên C0/C1 ở 4 CPU, cả hai delta đều bằng 0.
+## Chạy trên Ubuntu
 
-## Thành viên
-
-| Thành viên | MSSV | Nhiệm vụ |
-|---|---|---|
-| Đồng Xuân Quang | 20233603 | Hash bucket, khóa/cấp phát buffer, baseline và kiểm tra contention |
-| Nguyễn Thành Trung | 20233680 | Timestamp LRU, thống kê, tích hợp, tổng hợp báo cáo và slides |
-| Nguyễn Xuân Hải | 20233383 | Sequential read-ahead, test dữ liệu, ON/OFF và demo đọc tuần tự |
-
-## Mục tiêu và phạm vi
-
-- Tổ chức buffer cache thành hash bucket với khóa riêng cho từng bucket.
-- Sử dụng timestamp LRU để chọn buffer đủ điều kiện tái sử dụng.
-- Bổ sung sequential read-ahead.
-- Thống kê cache hit/miss với định nghĩa đếm rõ ràng.
-- Kiểm tra tính đúng đắn, tranh chấp khóa, thông lượng và hiệu quả read-ahead.
-- Demo contention trước/sau và tốc độ đọc tuần tự khi tắt/bật read-ahead.
-
-## Sản phẩm bàn giao
-
-1. Mã nguồn xv6 đã cải tiến, trọng tâm là `kernel/bio.c` và các file liên quan.
-2. Tài liệu yêu cầu, thiết kế, hướng dẫn build/chạy và quy trình đóng góp.
-3. Chương trình/kịch bản kiểm thử; log gốc, cấu hình chạy và bảng kết quả so sánh.
-4. Báo cáo tiến độ theo mẫu giảng viên, báo cáo cuối kỳ và slide.
-5. Kịch bản demo có thể chạy lại.
-
-## Cấu trúc repo
-
-| Đường dẫn | Nội dung |
-|---|---|
-| `kernel/` | Mã nguồn kernel xv6; buffer cache ở `bio.c`, buffer ở `buf.h` |
-| `user/` | Chương trình chạy trong xv6; thêm chương trình test tại đây và đăng ký trong `UPROGS` |
-| `mkfs/` | Công cụ tạo ảnh hệ thống file |
-| `docs/` | Yêu cầu, khảo sát, thiết kế, cài đặt, kế hoạch |
-| `docs/design/` | Thiết kế và sơ đồ; link Figma/FigJam |
-| `tests/` | Test matrix và mô tả cách chạy các tình huống |
-| `scripts/` | Script phía máy host phục vụ chạy thử và tổng hợp |
-| `results/` | Log gốc và kết quả đo đã kiểm chứng |
-| `reports/week-01/` | Khung báo cáo và minh chứng tuần 1 |
-| `reports/final/` | Báo cáo cuối kỳ |
-| `slides/` | Slide trình bày và kịch bản demo |
-| `README` | Hướng dẫn và ghi nhận tác giả xv6 gốc |
-| `LICENSE` | Giấy phép mã nguồn gốc |
-
-## Lấy mã nguồn và chạy
-
-Thực hiện trong Ubuntu. VS Code dùng để đọc/sửa code; build và chạy bằng terminal Linux.
-
-```bash
-git clone https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache.git
-cd Prj-26122-BTL-HDH-Scalable-Buffer-Cache
-make qemu CPUS=4
-```
-
-Cần Git, Make, GCC cho host, Perl, `bc`, bộ GCC/binutils RISC-V và `qemu-system-riscv64`. Makefile hiện tại yêu cầu **QEMU >= 7.2**.
-
-Ví dụ cài gói trên Ubuntu có cung cấp các gói tương ứng:
+Cần QEMU RISC-V từ 7.2, GCC và binutils RISC-V, GCC cho máy host, Git, Make, Perl, Python 3 và bc. Xem [hướng dẫn cài đặt](docs/setup.md) nếu bản Ubuntu của bạn tách gói QEMU theo kiến trúc.
 
 ```bash
 sudo apt update
-sudo apt install git build-essential perl python3 bc qemu-system-misc gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
-qemu-system-riscv64 --version
+sudo apt install git build-essential perl python3 bc qemu-system-misc gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu
+git clone https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache.git
+cd Prj-26122-BTL-HDH-Scalable-Buffer-Cache
+make demo CPUS=1
 ```
 
-Quang xác nhận cách cài trên môi trường thực tế và cập nhật [setup.md](docs/setup.md). Không coi ví dụ cài gói là kết quả đã kiểm chứng trên mọi phiên bản Ubuntu.
+Khi xv6 hiện dấu nhắc `$`, gõ từng lệnh và chờ dấu nhắc trở lại.
 
-Trong shell xv6, thử `ls`, `cat README`. Thoát QEMU bằng **Ctrl+A**, thả phím, rồi nhấn **X**.
+| Lệnh trong xv6 | Quan sát |
+|---|---|
+| `cread` | Ba tiến trình đọc tệp chung rồi tệp riêng trong 20 vòng |
+| `lru` | Kết quả kiểm thử lúc khởi động và kiểm tra lựa chọn buffer ngay tại shell |
+| `perf` | Thông lượng P01, số lần thử khóa thất bại P04 và bảng tham khảo từ lần đo trước |
+| `ra` | Số tick, yêu cầu đọc đĩa và số lần đọc theo cặp khi tắt/bật đọc trước |
 
-`make clean` xóa sản phẩm build và `fs.img`, làm mất dữ liệu thử đã tạo trong ảnh đĩa. Chỉ dùng khi cần khởi tạo lại môi trường.
+Nhấn **Ctrl+A**, thả rồi nhấn **X**. Chạy `make demo CPUS=4` trên Ubuntu và lặp lại. K01 cần hai hart nên bỏ qua trên 1 CPU. [Hướng dẫn demo](demo/README.md) giải thích từng dòng kết quả.
 
-## Các mốc dự án
+| Mục đích | Lệnh trên Ubuntu |
+|---|---|
+| Tự chạy bốn kịch bản trên cả hai cấu hình | `make demo-check` |
+| Chạy bộ kiểm thử hồi quy C0/C1 trên 4 CPU | `make test` |
+| Khởi động bản xv6 thông thường | `make qemu CPUS=4` |
+| Đo lại P01, P02 và P04 | [Quy trình benchmark](scripts/README.md) |
 
-| Tuần | Mục tiêu | Mốc bàn giao |
+## Kết quả hiệu năng
+
+Nhóm đo 10 mẫu mỗi điểm trên [V5 tại b70e46e](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/commit/b70e46eacad3eb36f786e135daf056d8bf0f0c92). P01 và P04 so sánh B0 với V5 khi tắt đọc trước. P02 so sánh tắt (C0) và bật (C1) trên cùng V5.
+
+| Chỉ số | 1 CPU | 4 CPU |
+|---|---:|---:|
+| P01 trung bình, cache lạnh (MiB/s) | 3,906 → 7,758 | 4,188 → 8,761 |
+| P01 trung bình, cache ấm (MiB/s) | 4,778 → 9,824 | 4,430 → 8,822 |
+| P02 trung vị (tick) | 24 → 20 | 33 → 25 |
+| P02 yêu cầu đọc đĩa | 19.598 → 10.198 | 19.598 → 10.198 |
+| P04 trung bình, cache lạnh (lần thử thất bại) | 0 → 0 | 9.932,1 → 1.520,1 |
+| P04 trung bình, cache ấm (lần thử thất bại) | 0 → 0 | 9.419,6 → 1.247,6 |
+
+Trên 4 CPU, P04 giảm 84,70% khi cache lạnh và 86,76% khi cache ấm. Trên 1 CPU, giá trị nền bằng 0 nên không tính tỷ lệ giảm. P01 khi cache ấm trên 4 CPU thấp hơn trên 1 CPU. [Bảng B0/V4/V5](results/20261219-main-b70e46e/perf/summary.md) ghi cả những trường hợp V5 chậm hơn V4.
+
+## Thành viên và minh chứng
+
+| Thành viên | MSSV | Đóng góp và PR |
 |---|---|---|
-| 1 | Môi trường và khảo sát | Tài liệu, log và báo cáo tuần 1; kiểm tra minh chứng thực tế |
-| 2 | Chốt thiết kế và baseline | Hash bucket/LRU/thống kê/read-ahead nhất quán; Hải có test ghi–đọc chạy trên nền |
-| 3 | Hash bucket + timestamp LRU | Cache mới chạy đúng khi read-ahead OFF; test cơ bản, vượt cache và đồng thời |
-| 4 | Read-ahead + thống kê | Bản đủ chức năng, ON/OFF và xem/reset; hoàn tất tích hợp trước cuối tuần |
-| 5 | Regression và đo đạc | Sửa lỗi, log kiểm thử, so sánh nền/cache mới và ON/OFF; nháp báo cáo |
-| 6 | Đo trên bản tích hợp | Benchmark, retest dữ liệu và đối chiếu bộ đếm |
-| 7 | Nghiệm thu 4 CPU | Log C0/C1, stress 1/4 CPU và benchmark P01/P02/P04 |
-| 8 | Code freeze (kế hoạch) | Chốt SHA, chạy hồi quy rồi gắn tag `final` |
-| 9 | Bảo vệ (kế hoạch) | Báo cáo 15–20 trang, đóng góp cá nhân và demo 20 phút gồm Q&A |
+| Đồng Xuân Quang | 20233603 | Hash bucket, giữ chỗ buffer và đo tranh chấp khóa [#32](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/pull/32) |
+| Nguyễn Thành Trung | 20233680 | Timestamp LRU, thống kê [#31](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/pull/31), tổng hợp hiệu năng [#34](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/pull/34) và tích hợp demo [#35](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/pull/35) |
+| Nguyễn Xuân Hải | 20233383 | Đọc trước theo cặp và kiểm thử dữ liệu [#33](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/pull/33) |
 
-Chi tiết từng người: [project-plan.md](docs/project-plan.md). Hợp đồng kỹ thuật: [integration.md](docs/design/integration.md). Ca kiểm thử và minh chứng: [test_plan.md](tests/test_plan.md).
+## Tài liệu bàn giao
+
+- [Yêu cầu và minh chứng](docs/requirements.md) · [Phân công và tiến độ](docs/project-plan.md)
+- [Kiểm thử](tests/README.md) · [Chỉ mục kết quả và log](results/README.md)
+- [Nguồn số liệu cho báo cáo](reports/final/README.md) · [Kịch bản bảo vệ](slides/README.md)
 
 ## Quy trình đóng góp
 
-1. Chọn công việc trên Trello, xác định đầu ra và người kiểm tra.
-2. Cập nhật `main`, tạo nhánh cho nhiệm vụ.
-3. Sửa file, kiểm tra và commit đúng những file liên quan.
-4. Push nhánh, mở PR về `main`.
-5. Một người khác đọc lại; tác giả sửa theo góp ý rồi nhóm merge.
-6. Gắn link PR/minh chứng vào Trello, cập nhật trạng thái.
-
-```bash
-git switch main
-git pull --ff-only origin main
-git switch -c docs/buffer-cache-notes
-# Sửa và lưu tài liệu, sau đó:
-git add docs/buffer-cache-notes.md
-git commit -m "docs: explain current buffer cache flow"
-git push -u origin docs/buffer-cache-notes
-```
-
-Mở PR trên GitHub, ghi nội dung đã làm, cách kiểm tra và vấn đề còn tồn tại. Sau khi merge, mọi người cập nhật `main` bằng `git pull --ff-only origin main`.
-
-## Kiểm thử và báo cáo
-
-- Kiểm thử có sẵn chạy **bên trong shell xv6**: `usertests`, `stressfs`; lưu kết quả thực tế, không mặc định đã pass.
-- Chạy `make test` từ shell của máy host. [Hướng dẫn chạy](tests/README.md) mô tả phạm vi runner; [chỉ mục kết quả](results/README.md) dẫn tới log và benchmark.
-- Mỗi lần đo phải ghi commit, phiên bản công cụ, số CPU, dung lượng cache, dữ liệu thử, trạng thái cache ban đầu và cờ read-ahead.
-- So sánh cùng điều kiện; phân biệt đọc theo yêu cầu với đọc trước.
-- Báo cáo có đủ summary 200–300 từ, hoạt động kỹ thuật, đóng góp từng người, review mã/thuật toán, kiểm thử và TODO.
-- Chưa sửa code hoặc chưa đo thì ghi rõ; không dùng số liệu minh họa như kết quả thật.
+Cập nhật `main` bằng `git pull --ff-only origin main` khi đang ở nhánh `main`. Tạo nhánh riêng cho từng nhiệm vụ, chạy kiểm thử liên quan rồi mở PR kèm log và SHA. Một thành viên khác rà soát trước khi merge. Gắn liên kết PR vào thẻ Trello tương ứng.
 
 ## Liên kết nhóm
 

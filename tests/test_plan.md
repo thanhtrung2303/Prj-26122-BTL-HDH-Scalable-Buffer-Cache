@@ -12,7 +12,7 @@
 | C0 | Hash bucket + LRU + thống kê; READ_AHEAD_ENABLED=0 |
 | C1 | Cùng implementation với C0; READ_AHEAD_ENABLED=1, READ_AHEAD_BLOCKS=2 |
 
-Giữ NBUF=30, NB_BUCKET=13 ở C0/C1; ghi CPUS, FSSIZE và phiên bản công cụ. Chạy regression với CPUS=1 và CPUS=4; ca tranh chấp chạy ít nhất CPUS=4. Dùng bộ dữ liệu và ảnh đĩa đầu vào tương đương giữa các lượt.
+V5 dùng NBUF=30 và NB_BUCKET=97 ở C0/C1. V4 dùng 13 bucket; ghi CPUS, FSSIZE và phiên bản công cụ. Chạy regression với CPUS=1 và CPUS=4; ca tranh chấp chạy ít nhất CPUS=4. Dùng bộ dữ liệu và ảnh đĩa đầu vào tương đương giữa các lượt.
 
 Lệnh môi trường hiện có, chạy từ thư mục repo:
 
@@ -141,7 +141,7 @@ Quang chạy workload, Trung tổng hợp thống kê, Hải kiểm tra dữ li�
 
 | ID | So sánh | Cách chạy | Số liệu |
 |---|---|---|---|
-| P01 | B0 với C0 | Cùng workload concurrent, cùng 4 CPU và dữ liệu | Thời gian, throughput (MiB/s hoặc thao tác/giây), tính đúng dữ liệu, số CPU; không dùng chênh lệch thời gian đơn lẻ để khẳng định giảm contention |
+| P01 | B0 với C0 | Cùng tải đọc đồng thời và cùng dữ liệu, so sánh riêng ở 1 và 4 CPU | Thời gian, throughput (MiB/s hoặc thao tác/giây), tính đúng dữ liệu, số CPU; không dùng chênh lệch thời gian đơn lẻ để khẳng định giảm contention |
 | P02 | C0 với C1 | Đọc tuần tự cùng file vượt cache | Thời gian, throughput đọc (MiB/s), demand/RA/total disk_reads, lookup hit/miss/skip |
 | P04 | Khóa cache ở B0/C0 | Bản đo riêng có instrumentation thử lấy khóa thất bại cho khóa cache | Tổng số vòng thử lấy khóa thất bại và số lần acquire, ghi riêng bucket/eviction/lru_clock |
 
@@ -153,9 +153,15 @@ Reset thống kê không làm cache lạnh. Tách lượt cold-cache (boot lại
 
 Không đặt ngưỡng cải thiện phần trăm khi chưa có yêu cầu giảng viên; nếu cần chứng minh mục tiêu hiệu năng, nhóm phải chốt workload và ngưỡng trước khi nghiệm thu, không chọn ngưỡng sau khi thấy kết quả.
 
-Demo gồm P04 (tranh chấp khóa trước/sau, B0/C0) và P02 (tốc độ đọc tuần tự khi tắt/bật read-ahead, C0/C1). P01 cung cấp kết quả throughput khi chạy đồng thời.
+Demo dùng `cread` cho D03, `lru` cho kiểm thử kernel, `perf` cho P01/P04 và `ra` cho đọc tuần tự OFF/ON. Đối chứng B0 trong `perf` lấy từ dữ liệu lưu sẵn.
 
 ## 9. Lưu minh chứng
+
+### Kết quả sau tích hợp V5 trên 1 và 4 CPU
+
+- [PR #34](../results/20261219-main-b70e46e/README.md) lưu kết quả P01, P02, P04 tại `b70e46e`. Dùng bộ này khi đánh giá hiệu năng sau tối ưu.
+- [PR #35](../results/demo/README.md) ghi nhận 8/8 kịch bản. K01 cần nhiều hart nên chỉ chạy trên 4 CPU. Cả hai cấu hình đều đạt kiểm tra LRU trực tiếp.
+- [Quy trình tái lập](../scripts/README.md) mô tả phiên bản và cách chạy. Ma trận dưới đây chỉ áp dụng cho các commit ghi trong log tuần 7.
 
 ### Trạng thái nghiệm thu tuần 7 trên 4 CPU
 

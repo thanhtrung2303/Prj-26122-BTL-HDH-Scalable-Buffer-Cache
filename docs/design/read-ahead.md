@@ -1,5 +1,7 @@
 # Sequential Read-ahead Design
 
+> V5 có thể gộp hai block vật lý liền nhau vào cùng một yêu cầu VirtIO. Xem [thiết kế đã tích hợp](integration.md) và [minh chứng](../../results/README.md). Phần dưới lưu thiết kế ban đầu.
+
 ## 1. Mục tiêu
 
 Read-ahead nạp trước các block có khả năng được đọc tiếp theo vào buffer cache khi chương trình đọc file tuần tự.

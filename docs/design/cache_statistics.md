@@ -1,5 +1,7 @@
 # Cache Statistics Design
 
+> V5 đếm yêu cầu đọc đĩa. Một lần đọc theo cặp có thể nạp hai block. Xem [thiết kế đã tích hợp](integration.md) và [minh chứng](../../results/README.md). Phần dưới lưu thiết kế ban đầu.
+
 - Người phụ trách: Nguyễn Thành Trung.
 - Giai đoạn: Thiết kế tuần 2.
 - Trạng thái: Đặc tả để triển khai; không phải kết quả đo của mã hiện tại.

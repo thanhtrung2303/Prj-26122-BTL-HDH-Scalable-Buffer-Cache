@@ -1,10 +1,17 @@
 # Kết quả và log
 
-## Nghiệm thu sau tích hợp V5
+## Kết quả dùng cho báo cáo và bảo vệ
 
-[P01, P02 và P04 trên 1 và 4 CPU • main b70e46e](20261219-main-b70e46e/README.md)
+| Nguồn | Phạm vi | Tài liệu |
+|---|---|---|
+| PR [#34](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/pull/34) | 10 mẫu mỗi điểm trên 1 và 4 CPU, đối chứng B0/V4/V5 | [Bảng số liệu](20261219-main-b70e46e/README.md) · [Manifest](20261219-main-b70e46e/perf/manifest.json) |
+| PR [#35](https://github.com/thanhtrung2303/Prj-26122-BTL-HDH-Scalable-Buffer-Cache/pull/35) | 8/8 kịch bản trên xv6 | [Bảng đối chiếu](demo/README.md) · [Log đầy đủ](demo/demo-26122.log) |
 
-## Minh chứng tuần 7
+### Nghiệm thu sau tích hợp V5
+
+Tại `b70e46e`, P02 trên 4 CPU giảm từ 33 xuống 25 tick khi bật đọc trước. Mức 96 → 137 tick dưới đây thuộc phiên bản tuần 7. Giữ hai bộ kết quả riêng khi phân tích quá trình tối ưu. [Cách chạy lại](../scripts/README.md).
+
+## Minh chứng lịch sử tuần 7
 
 | Nội dung | Kết quả | Log và số liệu |
 |---|---|---|
@@ -20,7 +27,4 @@
 
 Kết quả đọc đồng thời và tranh chấp khóa của Quang ở [P01/P04 tuần 6](integration/week06-quang/summary.md).
 
-Gợi ý tổ chức theo lần đo: results/<ngay>-<ten-test>/ với log và ghi chú.
-Ghi: commit, công cụ, CPU/RAM QEMU, số buffer/bucket, dữ liệu thử, cold/warm cache, read-ahead bật/tắt, số lần lặp, lệnh chạy, kết quả từng lần.
-
-Giữ log gốc, không chỉ lưu ảnh. Phân biệt đọc theo yêu cầu và đọc trước; giải thích các lần lỗi. Không commit ảnh đĩa fs.img hoặc sản phẩm build.
+Mỗi lần đo mới cần ghi commit, công cụ, số CPU, cấu hình cache, tải thử, số lần lặp và log gốc. Giữ riêng các lần đo thất bại để truy tìm nguyên nhân.

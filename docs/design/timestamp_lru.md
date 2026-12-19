@@ -1,5 +1,7 @@
 # Timestamp LRU Design
 
+> V5 quét `idle_since` rồi kiểm tra lại timestamp và số tham chiếu dưới khóa. Xem [thiết kế đã tích hợp](integration.md) và [minh chứng](../../results/README.md). Phần dưới lưu thiết kế ban đầu.
+
 - Người phụ trách: Nguyễn Thành Trung.
 - Giai đoạn: Thiết kế tuần 2.
 - Trạng thái: Đặc tả để triển khai; chưa xác nhận mã kernel hoặc kiểm thử đã hoàn thành.

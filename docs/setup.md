@@ -2,7 +2,19 @@
 
 Người thực hiện: Đồng Xuân Quang — MSSV 20233603.
 
-Trạng thái: Đã build, boot và kiểm tra thao tác file cơ bản.
+## Chạy bản đã tích hợp
+
+Dùng nhánh `main` sau PR #35. Xem mục 3–4 để cài công cụ và lấy mã. Trên các bản Ubuntu đóng gói RISC-V riêng, tìm gói `qemu-system-riscv` nếu cài `qemu-system-misc` xong vẫn thiếu `qemu-system-riscv64`.
+
+```bash
+make demo CPUS=1
+# Thoát QEMU bằng Ctrl+A rồi X trước khi chạy cấu hình tiếp theo.
+make demo CPUS=4
+```
+
+Trong mỗi phiên xv6, gõ lần lượt `cread`, `lru`, `perf`, `ra`. Có thể dùng `make demo-check` trên Ubuntu để chạy tự động cả hai cấu hình. [Xem log mẫu](../results/demo/README.md).
+
+Các mục đánh số dưới đây lưu lần kiểm tra môi trường tuần 1 của Quang. Phiên bản công cụ của lần đo cuối kỳ nằm trong [manifest](../results/20261219-main-b70e46e/perf/manifest.json).
 
 
 ## 1. Môi trường đã kiểm tra
@@ -132,16 +144,14 @@ bỏ qua lệnh mkdir hoặc dùng tên thư mục thử khác.
 | cat quangtest/check.txt | In ra quang-xv6-ok |
 | ls quangtest | Hiển thị check.txt |
 
-Đây là kiểm tra build, boot và thao tác file cơ bản.
-Chưa chạy usertests, stressfs hoặc đo hiệu năng buffer cache.
+Lần kiểm tra tuần 1 chỉ bao gồm các thao tác cơ bản nêu trên.
 
 ## 7. Minh chứng
 
 - [Log build và chạy](../reports/week-01/evidence/quang-build-boot.log)
 - [Thông tin môi trường](../reports/week-01/evidence/quang-environment.txt)
 
-Ảnh chụp khởi động và thao tác file sẽ được bổ sung vào thư mục
-reports/week-01/evidence/.
+Xem thêm [kết quả kiểm thử sau tích hợp](../results/README.md).
 
 ## 8. Vấn đề còn tồn tại
 - Chưa phát hiện lỗi chặn build/boot trong lần kiểm tra đã ghi nhận.

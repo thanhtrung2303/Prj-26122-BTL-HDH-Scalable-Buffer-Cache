@@ -1,5 +1,16 @@
 # Kiểm thử buffer cache
 
+## Chọn bài kiểm tra
+
+| Mục tiêu | Thực hiện trên Ubuntu | Đối chiếu |
+|---|---|---|
+| Kiểm tra nhanh cả 1 và 4 CPU | `make demo-check` | [8/8 kịch bản](../results/demo/README.md) |
+| Chạy từng lệnh ở shell xv6 | `make demo CPUS=1` hoặc `make demo CPUS=4` | [cread, lru, perf, ra](../demo/README.md) |
+| Hồi quy trên 4 CPU | `make test` | [Các cấu hình tuần 7](../results/README.md) |
+| Đo 10 mẫu mỗi điểm | [Quy trình đo](../scripts/README.md) | [PR #34](../results/20261219-main-b70e46e/README.md) |
+
+Bộ demo chỉ kiểm tra các tình huống đã chọn. Khi báo cáo từng mã, dùng đúng cấu hình và commit trong log tương ứng.
+
 [Ma trận 21 mã và log nghiệm thu](test_plan.md#9-lưu-minh-chứng) ghi kết quả theo cấu hình.
 
 ## Phân công và mốc trong kế hoạch 6 tuần

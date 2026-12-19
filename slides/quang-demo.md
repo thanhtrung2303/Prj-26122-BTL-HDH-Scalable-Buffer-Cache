@@ -1,5 +1,7 @@
 # Demo P01/P04 ở 4 CPU · Đồng Xuân Quang
 
+> Tài liệu tuần 7. Khi bảo vệ V5, dùng [kịch bản 1 và 4 CPU](README.md) và [bảng đối chứng sau tích hợp](../results/20261219-main-b70e46e/README.md).
+
 Dành khoảng bốn phút trong buổi tập 20 phút của nhóm. Mở Terminal và [bảng kết quả 4 CPU](../results/week07/cpus4/quang/summary.md). Terminal chiếu từng lượt đo. Các số dùng để so sánh B0 với C0 trong bảng là trung vị của năm lượt.
 
 ## Mở demo
