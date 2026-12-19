@@ -1,0 +1,27 @@
+{
+  "start": "2026-12-19T02:55:22+00:00",
+  "refs": {
+    "B0": "59f4752ab02310127774058d8243e05697a10105",
+    "V4": "dbf778282603f1d7bac8f6a6f104a97b7b268c42",
+    "V5": "b70e46eacad3eb36f786e135daf056d8bf0f0c92"
+  },
+  "tools": {
+    "qemu-system-riscv64": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)",
+    "riscv64-linux-gnu-gcc": "riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "make": "GNU Make 4.3",
+    "git": "git version 2.43.0"
+  },
+  "samples": 10,
+  "cpus": [
+    1,
+    4
+  ],
+  "hashes": {
+    "user/p02bench.c": "10dcba6ee18662c30e60dffafd6162663d1604d8823b1ee479a569e29d190f6c",
+    "tests/week06/w6bench.c": "0a747a1e4a9a71e2edd590c0acacfedea15215d1ebb4245d48ec2f99f0761bd2",
+    "tests/week06/p04-locks.patch": "4c141b8e9b7d809ffbf439344cfd73709911c69f8c6df9d62bd4372334d3a0fe",
+    "scripts/perf26122.py": "fb7a5e4a9eaa804be98801872823d721a37b21ace4e922484f5501e5f10447ee",
+    "scripts/quang_week06.py": "9bbb72cfa50e24d96cdbedea6fad9c428d2d6259b0fe787b5745704ec63a2df0",
+    "scripts/quang_cpus4.py": "e2b66e7c39bb5ab1be68858fb64ad8d02b8adc84537fb626d89b5c4c911c044e"
+  }
+}

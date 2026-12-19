@@ -1,0 +1,29 @@
+
+[host 2026-12-19T02:56:40+00:00] source=b70e46eacad3eb36f786e135daf056d8bf0f0c92 CPUS=1 RA=1 SELFTEST=0 run=4
+
+[host 2026-12-19T02:56:40+00:00] kernel_sha256=6c9308455b44505c8d0efbba6777678ad2f0d6b9384ee228ecaae59d1cd5da57 fs_sha256=05dde5f920da301f7a2c938d4423d46c2c65622fbb894a8675d8f2321eb51052
+
+[host 2026-12-19T02:56:40+00:00] qemu-system-riscv64 -machine virt -bios none -kernel /tmp/xv6-v5-yd0ubdnr/V5-P02-C1.elf -m 128M -smp 1 -display none -serial stdio -monitor none -global virtio-mmio.force-legacy=false -drive file=/tmp/xv6-v5-yd0ubdnr/V5-P02-C1.img,if=none,format=raw,id=x0,snapshot=on -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+init: starting sh
+$ p02bench setup
+p02bench: created p02data, size=98304 bytes
+$ p02bench run
+P02_RESULT
+passes: 200
+bytes_read: 19660800
+elapsed_ticks: 20
+demand_lookups: 78800
+demand_lookup_hits: 78002
+demand_lookup_misses: 798
+demand_disk_reads: 798
+read_ahead_lookups: 35600
+read_ahead_lookup_hits: 16800
+read_ahead_lookup_misses: 18800
+read_ahead_skips: 0
+read_ahead_disk_reads: 9400
+total_disk_reads: 10198
+$ 
+[host 2026-12-19T02:56:43+00:00] benchmark_status: PASS

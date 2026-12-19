@@ -1,5 +1,9 @@
 # Kết quả và log
 
+## Nghiệm thu sau tích hợp V5
+
+[P01, P02 và P04 trên 1 và 4 CPU • main b70e46e](20261219-main-b70e46e/README.md)
+
 ## Minh chứng tuần 7
 
 | Nội dung | Kết quả | Log và số liệu |

@@ -1,0 +1,40 @@
+
+[host 2026-12-19T02:56:53+00:00] source=dbf778282603f1d7bac8f6a6f104a97b7b268c42 config=C0 test=P04 CPUS=1 run=05 RA=0 SELFTEST=0 K01=0 P04=1
+
+[host 2026-12-19T02:56:53+00:00] qemu-system-riscv64 -machine virt -bios none -kernel /tmp/xv6-v5-yd0ubdnr/V4-P04-C0.elf -m 128M -smp 1 -display none -serial stdio -monitor none -global virtio-mmio.force-legacy=false -drive file=/tmp/xv6-v5-yd0ubdnr/common.img,if=none,format=raw,id=x0,snapshot=on -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+[host 2026-12-19T02:56:53+00:00] kernel_sha256=b62e1ff5036c10c4221c9e9f56fa726b25d884592df027fa2529d66e3a9abb0e disk_sha256=af33dfa6a49e4e3eae0e4f0817fd12836c33e87aec5cfa91dbb93f8e67caeb90 snapshot=on
+
+xv6 kernel is booting
+
+init: starting sh
+$ 
+[host 2026-12-19T02:56:53+00:00] phase=cold guest=w6bench P04 then go
+w6bench P04
+W6 READY
+go
+W6 END
+W6 LOCK global acquires=0 failed=0
+W6 LOCK bucket acquires=25791 failed=0
+W6 LOCK eviction acquires=3844 failed=0
+W6 LOCK lru_clock acquires=7242 failed=0
+W6 PASS bytes=4194304
+$ 
+[host 2026-12-19T02:56:54+00:00] PASS elapsed_ns=452578837 bytes=4194304
+
+[host 2026-12-19T02:56:54+00:00] phase=warm guest=w6bench P04 then go
+w6bench P04
+W6 READY
+go
+W6 END
+W6 LOCK global acquires=0 failed=0
+W6 LOCK bucket acquires=24907 failed=0
+W6 LOCK eviction acquires=3451 failed=0
+W6 LOCK lru_clock acquires=7208 failed=0
+W6 PASS bytes=4194304
+$ 
+[host 2026-12-19T02:56:54+00:00] PASS elapsed_ns=430297342 bytes=4194304
+
+[host 2026-12-19T02:56:54+00:00] RESULT P04 C0 CPUS=1 run=05 cold PASS
+
+[host 2026-12-19T02:56:54+00:00] RESULT P04 C0 CPUS=1 run=05 warm PASS

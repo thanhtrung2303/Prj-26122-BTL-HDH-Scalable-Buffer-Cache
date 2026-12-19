@@ -1,0 +1,52 @@
+{
+  "B0/P04/B0": {
+    "kernel": "47c60463e27791d10c0d5fc5dcae40460d9a3425554fadd0e5938265ce71eeff",
+    "disk": "af33dfa6a49e4e3eae0e4f0817fd12836c33e87aec5cfa91dbb93f8e67caeb90",
+    "sha": "59f4752ab02310127774058d8243e05697a10105"
+  },
+  "B0/P01/B0": {
+    "kernel": "59e30b66069c3e6c45128e50bf718b495c4c0edd5dfffefb7c7f6d1ecfed2ba7",
+    "disk": "af33dfa6a49e4e3eae0e4f0817fd12836c33e87aec5cfa91dbb93f8e67caeb90",
+    "sha": "59f4752ab02310127774058d8243e05697a10105"
+  },
+  "V4/P04/C0": {
+    "kernel": "b62e1ff5036c10c4221c9e9f56fa726b25d884592df027fa2529d66e3a9abb0e",
+    "disk": "af33dfa6a49e4e3eae0e4f0817fd12836c33e87aec5cfa91dbb93f8e67caeb90",
+    "sha": "dbf778282603f1d7bac8f6a6f104a97b7b268c42"
+  },
+  "V4/P01/C0": {
+    "kernel": "1b9f3f4e15e39da1ec3321e0306df9a5d81de7e54e5b481195c0891171875630",
+    "disk": "af33dfa6a49e4e3eae0e4f0817fd12836c33e87aec5cfa91dbb93f8e67caeb90",
+    "sha": "dbf778282603f1d7bac8f6a6f104a97b7b268c42"
+  },
+  "V4/P02/C0": {
+    "kernel": "1b9f3f4e15e39da1ec3321e0306df9a5d81de7e54e5b481195c0891171875630",
+    "disk": "05dde5f920da301f7a2c938d4423d46c2c65622fbb894a8675d8f2321eb51052",
+    "sha": "dbf778282603f1d7bac8f6a6f104a97b7b268c42"
+  },
+  "V4/P02/C1": {
+    "kernel": "a6a36e50b6ccbf2ac4ee13eb8c8b54486af527b1456f137c6dc69e58c9d649cf",
+    "disk": "05dde5f920da301f7a2c938d4423d46c2c65622fbb894a8675d8f2321eb51052",
+    "sha": "dbf778282603f1d7bac8f6a6f104a97b7b268c42"
+  },
+  "V5/P04/C0": {
+    "kernel": "27b50d61d804bcd8cc205de137d12eee9f152dd724b25ab291ea283825326cb6",
+    "disk": "af33dfa6a49e4e3eae0e4f0817fd12836c33e87aec5cfa91dbb93f8e67caeb90",
+    "sha": "b70e46eacad3eb36f786e135daf056d8bf0f0c92"
+  },
+  "V5/P01/C0": {
+    "kernel": "b861b845f8b7b9696958bc061a63d8410add2b1f010fa8648109a9f5d3d70d1c",
+    "disk": "af33dfa6a49e4e3eae0e4f0817fd12836c33e87aec5cfa91dbb93f8e67caeb90",
+    "sha": "b70e46eacad3eb36f786e135daf056d8bf0f0c92"
+  },
+  "V5/P02/C0": {
+    "kernel": "b861b845f8b7b9696958bc061a63d8410add2b1f010fa8648109a9f5d3d70d1c",
+    "disk": "05dde5f920da301f7a2c938d4423d46c2c65622fbb894a8675d8f2321eb51052",
+    "sha": "b70e46eacad3eb36f786e135daf056d8bf0f0c92"
+  },
+  "V5/P02/C1": {
+    "kernel": "6c9308455b44505c8d0efbba6777678ad2f0d6b9384ee228ecaae59d1cd5da57",
+    "disk": "05dde5f920da301f7a2c938d4423d46c2c65622fbb894a8675d8f2321eb51052",
+    "sha": "b70e46eacad3eb36f786e135daf056d8bf0f0c92"
+  }
+}
