@@ -1,0 +1,32 @@
+
+[host 2026-12-19T02:55:53+00:00] source=dbf778282603f1d7bac8f6a6f104a97b7b268c42 config=C0 test=P01 CPUS=1 run=02 RA=0 SELFTEST=0 K01=0 P04=0
+
+[host 2026-12-19T02:55:53+00:00] qemu-system-riscv64 -machine virt -bios none -kernel /tmp/xv6-v5-yd0ubdnr/V4-P01-C0.elf -m 128M -smp 1 -display none -serial stdio -monitor none -global virtio-mmio.force-legacy=false -drive file=/tmp/xv6-v5-yd0ubdnr/common.img,if=none,format=raw,id=x0,snapshot=on -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+[host 2026-12-19T02:55:53+00:00] kernel_sha256=1b9f3f4e15e39da1ec3321e0306df9a5d81de7e54e5b481195c0891171875630 disk_sha256=af33dfa6a49e4e3eae0e4f0817fd12836c33e87aec5cfa91dbb93f8e67caeb90 snapshot=on
+
+xv6 kernel is booting
+
+init: starting sh
+$ 
+[host 2026-12-19T02:55:53+00:00] phase=cold guest=w6bench P01 then go
+w6bench P01
+W6 READY
+go
+W6 END
+W6 PASS bytes=4194304
+$ 
+[host 2026-12-19T02:55:54+00:00] PASS elapsed_ns=541022495 bytes=4194304
+
+[host 2026-12-19T02:55:54+00:00] phase=warm guest=w6bench P01 then go
+w6bench P01
+W6 READY
+go
+W6 END
+W6 PASS bytes=4194304
+$ 
+[host 2026-12-19T02:55:54+00:00] PASS elapsed_ns=380689758 bytes=4194304
+
+[host 2026-12-19T02:55:54+00:00] RESULT P01 C0 CPUS=1 run=02 cold PASS
+
+[host 2026-12-19T02:55:54+00:00] RESULT P01 C0 CPUS=1 run=02 warm PASS
